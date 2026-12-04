@@ -306,7 +306,10 @@ async function toggleVoice(){if(vrec){vrec.stop();return}
   r.start();if(S.clips.length&&!S.playing)play()}
 
 /* ---------- export ---------- */
-async function exportVideo(){if(!S.clips.length){note('Add some clips first');return}
+/* Export runs: idle -> starting (overlay up, waiting for the screen lock) -> recording (S.exporting) -> done.
+   expStarting blocks a second export meanwhile; Cancel in the starting step stops it before anything is recorded. */
+let expStarting=false;
+async function exportVideo(){if(S.exporting||expStarting)return;if(!S.clips.length){note('Add some clips first');return}
   if(!window.MediaRecorder||!cv.captureStream){note('Export is not supported in this browser. Please use Chrome.');return}
   pause();audioInit();await AC.resume();S.clips.forEach(c=>c.kind==='video'&&hook(c.el));S.audios.forEach(a=>hook(a.el));
   const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...recDest.stream.getAudioTracks()]);
@@ -314,8 +317,11 @@ async function exportVideo(){if(!S.clips.length){note('Add some clips first');re
   try{rec=new MediaRecorder(ms,mime?{mimeType:mime,videoBitsPerSecond:S.q==='1080'?10e6:6e6}:{})}catch(e){note('Export could not start: '+e.message);return}
   chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=exportDone;
   showOv('Exporting…','Keep this screen open. Your video plays once while it records.');
-  $('#ovA').append(btn('Cancel',()=>{S.cancel=true;S.exporting=false;pause();if(rec.state!=='inactive')rec.stop()}));
+  S.cancel=false;expStarting=true;
+  $('#ovA').append(btn('Cancel',()=>{S.cancel=true;S.exporting=false;pause();if(rec.state!=='inactive')rec.stop();else if(!expStarting)hideOv()}));
   try{wake=await navigator.wakeLock.request('screen')}catch(e){}
+  expStarting=false;
+  if(S.cancel){S.cancel=false;if(wake){wake.release().catch(()=>{});wake=null}hideOv();return}   /* cancelled before recording began */
   S.exporting=true;S.t=0;rec.start(500);play()}
 function exportDone(){if(wake){wake.release().catch(()=>{});wake=null}if(S.cancel){S.cancel=false;hideOv();return}
   const type=(rec.mimeType||'video/webm').split(';')[0],blob=new Blob(chunks,{type}),ext=type.includes('mp4')?'mp4':'webm';showResult(blob,ext,`${W}×${H}. Saves to your phone (Gallery → Downloads).`)}
