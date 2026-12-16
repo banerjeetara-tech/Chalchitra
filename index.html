@@ -1068,12 +1068,59 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
 <symbol id="i-pano" viewBox="0 0 16 16"><rect x="1.500" y="4.500" width="13" height="7" rx="1"/><path d="M5.800 4.500v7M10.200 4.500v7" stroke-dasharray="1.200 1.200"/></symbol>
 <symbol id="i-dice" viewBox="0 0 16 16"><rect x="2.500" y="2.500" width="11" height="11" rx="2.200"/><circle cx="5.800" cy="5.800" r=".8" fill="currentColor"/><circle cx="10.200" cy="10.200" r=".8" fill="currentColor"/><circle cx="8" cy="8" r=".8" fill="currentColor"/></symbol>
 <symbol id="i-loupe" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.500"/><path d="m10.300 10.300 3.700 3.700"/></symbol>
+<symbol id="i-film" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.2"/><path d="M4.500 3v10M11.500 3v10M2 6h2.500M2 10h2.500M11.500 6H14M11.500 10H14"/><path d="M7 6.600v2.800L9.300 8z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.200v9.600L12.600 8z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 16 16"><rect x="4" y="3.200" width="2.600" height="9.600" rx=".6" fill="currentColor" stroke="none"/><rect x="9.400" y="3.200" width="2.600" height="9.600" rx=".6" fill="currentColor" stroke="none"/></symbol><symbol id="i-music" viewBox="0 0 16 16"><path d="M6 12V3.500l7-1.500V10.500"/><circle cx="4.500" cy="12" r="1.600"/><circle cx="11.500" cy="10.500" r="1.600"/></symbol><symbol id="i-scissors" viewBox="0 0 16 16"><circle cx="4" cy="4.500" r="2"/><circle cx="4" cy="11.500" r="2"/><path d="M5.600 5.600 14 12M5.600 10.400 14 4"/></symbol>
 <symbol id="i-date" viewBox="0 0 16 16"><rect x="2" y="3.500" width="12" height="10" rx="1"/><path d="M2 6.500h12M5 2v3M11 2v3"/></symbol>
 </defs></svg>
 
-<div id="app" data-tool="view">
+<style id="chal-shell">
+/* the welcome screen starts under the top bar, so Photo, Video and Studio can be reached from it */
+#invite{top:44px}
+#app:not([data-sec="photo"]) #invite{display:none}
+#app:not([data-sec="photo"]) #top{background:var(--bg1)}
+@media (max-width:820px), (pointer:coarse) and (max-height:500px){#invite{top:48px}}
+
+/* ================= Chalchitra: brand, accent, the three sections ================= */
+:root{--ac:#ff5a5f;--ac2:#ffb347;--acg:linear-gradient(135deg,#ff5a5f,#ffb347);--ach:#ff6e72}
+.brand{letter-spacing:.12em}
+.brand .bmark{width:22px;height:22px;flex:none;display:block}
+.brand b{font-weight:600;color:var(--ac)}
+#invite .imark i{border-radius:3px;background:var(--acg);box-shadow:0 0 18px rgba(255,110,90,.45)}
+/* the coral is for the brand, the main button and the tab you are on; everything around the picture stays neutral grey */
+.btn.pri,#app[data-theme="light"] .btn.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+.btn.pri:hover,#app[data-theme="light"] .btn.pri:hover{background:var(--ach);color:#fff}
+.btn.pri:disabled{opacity:.45}
+.tab.on::after{background:var(--ac)}
+.lempty .big{background:var(--ac);color:#fff}
+#secs{display:flex;gap:2px;padding:2px;margin:0 6px 0 0;background:var(--bg0);border:1px solid var(--ln);border-radius:9px;flex:none}
+#secs button{height:26px;padding:0 10px;border-radius:7px;display:inline-flex;align-items:center;gap:6px;color:var(--t2);font-weight:500;white-space:nowrap;transition:background .15s,color .15s}
+#secs button:hover{color:var(--t1)}
+#secs button[aria-pressed="true"]{background:var(--bg3);color:var(--t1)}
+#secs button[aria-pressed="true"] svg{color:var(--ac)}
+#app[data-theme="light"] #secs button[aria-pressed="true"]{background:#fff}
+/* outside Photo the top bar keeps the brand, the switcher and the section's own buttons */
+#app:not([data-sec="photo"]) #top>:not(.brand):not(#secs):not(.sp):not(.vtop){display:none!important}
+.vtop{display:none!important}
+#app[data-sec="video"] .vtop{display:inline-flex!important}
+.secv{position:absolute;left:0;right:0;top:44px;bottom:0;z-index:8;background:var(--bg0);display:none;flex-direction:column;min-height:0}
+#app[data-sec="video"] #vsec{display:flex}
+#app[data-sec="studio"] #studio{display:block}
+#studio iframe{border:0;width:100%;height:100%;display:block;background:#0c0c0c}
+#app:not([data-sec="photo"]) #b-claude,#app:not([data-sec="photo"]) #ask,#app:not([data-sec="photo"]) #invite,#app:not([data-sec="photo"]) #ghosttip{visibility:hidden}
+@media (max-width:820px), (pointer:coarse) and (max-height:500px){
+  .secv{top:48px}
+  #secs{margin:0 2px 0 0}
+  #secs button{height:32px;padding:0 8px;gap:5px}
+  #secs button:not([aria-pressed="true"]) span{display:none}
+  #app[data-mode="simple"] #top .brand span{display:none}
+  #app[data-mode="simple"] #top .brand{flex:none}
+}
+@media (max-width:360px){#secs button span{display:none}}
+</style>
+<div id="app" data-tool="view" data-sec="photo">
   <header id="top">
-    <div class="brand"><i></i><span>Vignette</span></div>
+    <div class="brand"><svg class="bmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect x="40" y="96" width="432" height="320" rx="56" fill="url(#bmg)"/><g fill="#151515"><rect x="72" y="124" width="34" height="26" rx="6"/><rect x="72" y="243" width="34" height="26" rx="6"/><rect x="72" y="362" width="34" height="26" rx="6"/><rect x="406" y="124" width="34" height="26" rx="6"/><rect x="406" y="243" width="34" height="26" rx="6"/><rect x="406" y="362" width="34" height="26" rx="6"/><path d="M214 190v132l112-66z"/></g></svg><span>Chal<b>chitra</b></span></div>
+    <nav id="secs" aria-label="Sections"><button type="button" data-sec="photo" aria-pressed="true"><svg class="i"><use href="#i-sun"/></svg><span>Photo</span></button><button type="button" data-sec="video"><svg class="i"><use href="#i-film"/></svg><span>Video</span></button><button type="button" data-sec="studio"><svg class="i"><use href="#i-sparkle"/></svg><span>Studio</span></button></nav>
     <button class="ib" id="b-lib" data-tip="Library  G" aria-label="Library"><svg class="i"><use href="#i-grid"/></svg></button>
     <button class="btn pri pro-only only-d" id="b-open"><svg class="i"><use href="#i-open"/></svg>Open photo</button>
     <input type="file" id="file" accept="image/*,.cr2,.cr3,.crw,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.rwl,.pef,.srw,.x3f,.3fr,.fff,.iiq,.mos,.erf,.kdc,.dcr,.mrw,.mef,.gpr" multiple hidden>
@@ -1176,6 +1223,8 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
     <div id="drawer"></div>
     <div id="simple"><div class="spanel" id="spanel"></div><nav class="stools" id="stools"></nav></div>
   </div>
+  <section id="vsec" class="secv" aria-label="Video"></section>
+  <section id="studio" class="secv" aria-label="Studio"><iframe title="Chalchitra Studio" allow="autoplay; microphone; clipboard-write; fullscreen"></iframe></section>
   <div id="toast" role="status"></div>
 </div>
 <script>
@@ -1726,6 +1775,11 @@ function Engine(canvas, force) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const af = gl.getExtension('EXT_texture_filter_anisotropic'); if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 4);
   }
+  // a new frame into an existing source texture (video and reels: one upload per frame, same size)
+  E.updateSource = function (src, el) {
+    gl.bindTexture(gl.TEXTURE_2D, src.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, el); gl.generateMipmap(gl.TEXTURE_2D);
+  };
   E.freeTex = t => { if (t) gl.deleteTexture(t); };
   // Render a procedural scene (a fragment shader that writes linear light) into an sRGB texture, in strips
   // so a slow GPU never blocks the page. Resolves {tex,w,h}.
@@ -2461,11 +2515,11 @@ function paramCurve(P) {
   const bump = (x, l, r) => { if (x <= l || x >= r) return 0; const t = (x - l) / (r - l); return Math.sin(Math.PI * t) ** 1.5; };
   return x => { let y = x; for (let i = 0; i < 4; i++) { const l = i ? ed[i] - (ed[i] - ed[i - 1]) * 0.5 : 0, r = i < 3 ? ed[i + 1] + (ed[i + 2] - ed[i + 1]) * 0.5 : 1; y += a[i] * 0.16 * bump(x, l, r); } return clamp(y, 0, 1); };
 }
-function buildLut(P, e) {
-  const st = S.cur && S.cur.stats, dk = st ? clamp((st.p50 - 0.06) / 0.22, 0.2, 1) : 1;   // night: a faded look keeps its blacks, so it does not turn to grey mud
+function buildLut(P, e, st0, cache) {
+  const st = st0 !== undefined ? st0 : S.cur && S.cur.stats, dk = st ? clamp((st.p50 - 0.06) / 0.22, 0.2, 1) : 1;   // night: a faded look keeps its blacks, so it does not turn to grey mud
   const key = JSON.stringify([P.curve, e.whites, e.blacks, P.look, dk, P.pcHi, P.pcLi, P.pcDa, P.pcSh, P.pcS1, P.pcS2, P.pcS3]);
   const pc = paramCurve(P);
-  if (key === lutKey) return null; lutKey = key;
+  if (cache) { if (key === cache.k) return null; cache.k = key; } else { if (key === lutKey) return null; lutKey = key; }
   const fm = splineEval(P.curve.rgb), fc = [splineEval(P.curve.r), splineEval(P.curve.g), splineEval(P.curve.b)];
   const wh = e.whites / 100, bl = e.blacks / 100, L = e._look;
   const one = [[0, 0], [1, 1]];
@@ -2928,8 +2982,11 @@ function exifLine(x) { // "Camera · lens · 1/250 s · f/2.8 · ISO 400 · 35 m
 // ============================================================================
 // App core: state, photos, render scheduling, history, thumbnails, scopes.
 // ============================================================================
-const APP_NAME = 'Vignette';                     // the one place the name lives (build.sh puts it in <title> too)
-const APP_SLUG = APP_NAME.toLowerCase();           // file names people see (exports, zips)
+const APP_NAME = 'Chalchitra';                     // the one place the name lives (build.sh puts it in <title> too)
+const APP_SLUG = APP_NAME.toLowerCase();
+// the app has three sections (Photo here, Video in video.js, Studio in studio.html); the photo editor's window-wide
+// keys, drops and pastes act only while Photo is showing
+const offPhoto = () => { const a = document.getElementById('app'); return !!a && (a.dataset.sec || 'photo') !== 'photo'; };           // file names people see (exports, zips)
 // where this browser keeps settings and the library: still under the round 5-13 name, so renaming the app never
 // moves anyone's photos, linked folders or saved looks (nobody sees these keys)
 const STORE_SLUG = 'lumens';
@@ -3246,6 +3303,7 @@ function drawView() {
 }
 
 // ---- history ---------------------------------------------------------------------------
+function commitPhoto(label, key) { return commit(label, key); }
 function commit(label, key) {
   const I = S.cur; if (!I) return;
   const top = I.hist[I.hi], now = Date.now();
@@ -3726,6 +3784,7 @@ function renderLibFoot() {
   act('wand', 'Quick develop', () => libQuickDialog(list), 'lib-quick');
   if (typeof cullAvailable === 'function' && cullAvailable()) act('sparkle', 'Suggest picks', () => cullDialog(list), 'lib-cull', 2);
   act('layout', 'Story', () => { if (n < 2 || n > 4) { toast('Select 2 to 4 photos for a story'); return; } openStory(list); }, 'lib-story', 2);
+  act('film', 'Make a video', () => { closeLibrary(); setSec('video'); if (window.ChalVideo) ChalVideo.reelFrom(list); }, 'lib-video');
   act('layers', 'Virtual copy', () => libVirtualCopy(list), 'lib-vc');
   act('export', 'Export', () => libExportDialog(list), 'lib-export');
   act('info', 'Info', () => libInfo(list[0]), 'lib-info');
@@ -4159,6 +4218,7 @@ async function decodeOriginal(file, long, o) {
 // ============================================================================
 // ---- slider ---------------------------------------------------------------------------
 function slider(o) {
+  const commit = o.commit || commitPhoto;
   const min = o.min, max = o.max, step = o.step || 1, dec = o.dec || 0, def = o.def == null ? 0 : o.def, bip = min < 0 && max > 0;
   const root = el('div', 'sl' + (o.grad ? ' grad' : '')), lab = el('label', null, o.label), tr = el('div', 'tr'), fl = el('i', 'fl'), th = el('i', 'th'), inp = el('input', 'num');
   inp.type = 'text'; inp.inputMode = 'decimal'; inp.setAttribute('aria-label', o.label); inp.id = 'sl-' + (o.id || o.label).replace(/[^a-z0-9]+/gi, '-').toLowerCase();
@@ -4229,7 +4289,7 @@ function slider(o) {
   inp.addEventListener('focus', () => inp.select());
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); if (e.key === 'Escape') { inp.value = fmt(o.get()); inp.blur(); } });
   inp.addEventListener('change', () => { const n = parseFloat(inp.value.replace(',', '.')); if (Number.isFinite(n)) { const v = q(n); if (v !== o.get()) { o.start && o.start(); o.set(v); o.end && o.end(); commit(lbl(v)); } } sync(); });
-  syncers.push(sync); root.sync = sync; return root;
+  if (!o.noSync) syncers.push(sync); root.sync = sync; return root;
 }
 // which tones each slider moves, for the histogram shown while dragging (x: 0 black .. 1 white)
 const ZONE_W = {
@@ -5695,7 +5755,7 @@ function setSplit(on) { endIntro(); S.splitOn = on; if (on) S.split = 0.5; $('#b
 function setBefore(on) { if (S.before === on) return; endIntro(); S.before = on; $('#b-before').classList.toggle('on', on);
   if (!reduceMotion && S.cur) { const r = viewRect(); if (on) wipeStart(r[0] + r[2] * 0.5, r[1] + r[3] * 0.5); else wipeEnd(); } schedule(); }
 function setClip(on) { S.clip = on === true ? 3 : on || 0; $('#b-clip').classList.toggle('on', !!S.clip); schedule(); if (S.scopeDirty !== undefined) S.scopeDirty = true; }
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', e => { if (offPhoto()) return;
   const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   const mod = e.metaKey || e.ctrlKey, k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (document.querySelector('.dlg')) { if (e.key === 'Escape') closeDialog(); return; }
@@ -5736,7 +5796,7 @@ window.addEventListener('keydown', e => {
   }
   if (map[k]) { e.preventDefault(); map[k](); }
 });
-window.addEventListener('keyup', e => {
+window.addEventListener('keyup', e => { if (offPhoto()) return;
   if (e.key === ' ' && spaceAt) { const held = performance.now() - spaceAt; spaceAt = 0; if (held >= 300) setBefore(spacePrev); }
   if ((e.key === 'h' || e.key === 'H') && hDown) { const t = performance.now() - hDown; hDown = 0; spaceDown = false; if (!hPanned && t < 300) setScope(S.scope === 'hist' ? 'wave' : 'hist'); }
   if (e.key === '\\') setBefore(false); });
@@ -6895,7 +6955,7 @@ async function openCarousel() {
 // cannot keep a live link to it, so it says so and offers Re-link. Either way: list first, thumbnails in a queue,
 // originals decoded only when a photo is opened; thousands of files without freezing; RAW listed as unsupported.
 const FOLD = { roots: [], files: new Map(), handles: new Map(), q: [], pumping: false, sideT: new Map() };
-const IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i, RAW_EXT = RAW_RX, SIDE_EXT = '.' + APP_SLUG + '.json', OLD_SIDES = ['.brightloom.json', '.lumens.json'];   // sidecars written under the old names are still read
+const IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|avif)$/i, RAW_EXT = RAW_RX, SIDE_EXT = '.' + APP_SLUG + '.json', OLD_SIDES = ['.brightloom.json', '.lumens.json', '.vignette.json'];   // sidecars written under the old names are still read
 const fkey = (root, path) => root + '/' + path;
 // what this view can do: the live link needs showDirectoryPicker and a top-level (or permitted) frame
 function folderSupport() {
@@ -7171,7 +7231,8 @@ function openAbout() {
   hb('What is simplified.', 'Photos open as 8-bit sRGB and are worked on at up to ' + SRC_MAX + ' px on the long edge; camera RAW files (Canon, Nikon, Sony, Fujifilm, Panasonic, OM System and Olympus, Pentax, Leica, Hasselblad, Phase One, Samsung, Sigma and DNG) are developed with the camera\'s white balance by FlashRaw, an open-source RAW decoder (MIT licence) that loads only when you open one. Where the GPU renders in float, a RAW is developed in half-float: the camera-style base curve is fitted to the decoder\'s own look for each file and keeps rising past display white, so Highlights, Whites and Exposure can bring back what the camera rendering blew out, and shadows lifted far keep their smooth gradations. A file whose look the fit cannot match closely, and every RAW on a GPU without float, is edited as an 8-bit rendering. There is no colour management beyond sRGB. Looks are original recipes with invented names, not copies of any product. Subject selection is a saliency estimate, not a trained segmenter. The three sample photographs are ordinary 8-bit JPEGs embedded in this page; procedural shader scenes stand in only when they cannot be decoded. Heal blends a source patch into up to ' + MAX_SPOTS + ' spots, and Clone copies one exactly; neither synthesises texture. Exports of your own photos are rendered in tiles at the original size. Lens blur uses the Subject mask as its only depth. Soft proof imitates a matte paper; it is not a measured printer profile. Auto level looks for one long horizontal edge. The edit replay is a WebM recorded from a canvas in this page.');
   hb('Privacy.', 'A photo you open stays in this page. Nothing is uploaded. If Claude is available and you ask it to retouch, one small rendition (768 px) of the current edit goes to Claude with your request, and the page says so at that moment. Share links carry the recipe only.');
   hb('Storage.', 'Photos you open are kept in this browser\u2019s own storage (IndexedDB) for the Library: the original file, a small thumbnail and the edit recipe, so they are there next time. They never leave this device. Delete a photo in the Library to remove its copy; clearing this site\u2019s data in the browser removes them all. Presets, snapshots and edits to the built-in photo are kept here too.' + (!LIB.db || LIB.full ? ' Right now this browser is not letting the page store photos, so the Library lasts only until the page closes.' : ''));
-  p('One file, written by Claude.').style.color = 'var(--t1)';
+  hb('Video and Studio.', 'Video grades clips with the same GPU pipeline and looks as photos, trims them, turns edited photos into a reel, and exports 9:16 Reels and Stories with text. Studio is the Chalchitra timeline editor: memes and scenes, music maker, 3D, voiceover and more.');
+  p('Photo editor built on Vignette. Made with Claude.').style.color = 'var(--t1)';
   openDialog('About ' + APP_NAME, b);
 }
 
@@ -7666,7 +7727,7 @@ function exportName(tpl, r, img, extra) {
 
 // ---- the dialog -----------------------------------------------------------------------------------------
 const EXP = Object.assign({ fmt: 'jpg', q: 90, sharp: 1, layout: 'edit', mark: false, size: { mode: 'full', long: 2048, mp: 12, mb: 2 }, tpl: '{name}-' + APP_SLUG, exif: true, artist: '', copyright: '', target: 'post' }, store.get('export2', {}));
-if (typeof EXP.tpl === 'string') EXP.tpl = EXP.tpl.replace(/\b(safelight|lumens|brightloom)\b/gi, APP_SLUG);   // a template saved under the old name follows the rename
+if (typeof EXP.tpl === 'string') EXP.tpl = EXP.tpl.replace(/\b(safelight|lumens|brightloom|vignette)\b/gi, APP_SLUG);   // a template saved under the old name follows the rename
 if (!EXP.size || typeof EXP.size !== 'object') EXP.size = { mode: 'full', long: 2048, mp: 12, mb: 2 };
 function openExport() {
   if (!S.cur) return; if (S.tool === 'crop') setTool('view');
@@ -8041,7 +8102,7 @@ function autoLevel() {
 // ---- soft proof ------------------------------------------------------------------------------
 function setProof(on) { S.proof = on; $('#b-proof').classList.toggle('on', on); schedule(); if (on) hint('Soft proof, matte paper: paper white and black, hatching on colours a print cannot hold', 4200); }
 $('#b-proof').onclick = () => setProof(!S.proof);
-window.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || dlgEl || libVisible()) return; const k = e.key.toLowerCase(); if (k === 'q') setTool(S.tool === 'heal' ? 'view' : 'heal'); else if (k === 'p' && GL) setProof(!S.proof); });
+window.addEventListener('keydown', e => { if (offPhoto()) return; if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || dlgEl || libVisible()) return; const k = e.key.toLowerCase(); if (k === 'q') setTool(S.tool === 'heal' ? 'view' : 'heal'); else if (k === 'p' && GL) setProof(!S.proof); });
 // ---- photo info ------------------------------------------------------------------------------
 function openInfo() {
   const I = S.cur; if (!I) return; const b = el('div'), kv = el('div', 'kv'); b.appendChild(kv);
@@ -8282,7 +8343,7 @@ function openKeys() {
   }
   openDialog('Keyboard shortcuts', b); dlgEl.querySelector('.box').classList.add('wide2');
 }
-window.addEventListener('keydown', e => {
+window.addEventListener('keydown', e => { if (offPhoto()) return;
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); e.stopImmediatePropagation(); if (document.querySelector('.dlg')) closeDialog(); openPalette(); }
 }, true);
 // ---- compare and survey, for culling ----------------------------------------------------------------------------
@@ -8899,15 +8960,15 @@ function wire() {
   $('#scope-c').addEventListener('click', () => { if (isPhone()) setScope(S.scope === 'hist' ? 'wave' : 'hist'); });
   // drag-drop and paste
   let dragN = 0;
-  window.addEventListener('dragenter', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { dragN++; $('#drop').hidden = false; e.preventDefault(); } });
-  window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  window.addEventListener('dragenter', e => { if (offPhoto()) return; if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { dragN++; $('#drop').hidden = false; e.preventDefault(); } });
+  window.addEventListener('dragover', e => { if (offPhoto()) return; if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
   window.addEventListener('dragleave', () => { dragN = Math.max(0, dragN - 1); if (!dragN) $('#drop').hidden = true; });
-  window.addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('#drop').hidden = true; const dt = e.dataTransfer; if (!dt) return;
+  window.addEventListener('drop', e => { if (offPhoto()) return; e.preventDefault(); dragN = 0; $('#drop').hidden = true; const dt = e.dataTransfer; if (!dt) return;
     // a dropped folder: read its entries now (they are only valid during the event), then walk them
     const dirs = [], loose = []; try { for (const it of [...(dt.items || [])]) { if (it.kind !== 'file') continue; const en = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (en && en.isDirectory) dirs.push(en); else { const f = it.getAsFile && it.getAsFile(); if (f) loose.push(f); } } } catch (err) {}
     if (dirs.length) { if (!libVisible()) openLibrary(); linkDropped(dirs); if (loose.length) openFiles(loose); return; }
     const f = loose.length ? loose : [...(dt.files || [])]; if (f.length) openFiles(f); });
-  window.addEventListener('paste', e => { const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) { const tx = e.clipboardData && e.clipboardData.getData('text'); if (tx) return; } const fs = e.clipboardData ? [...e.clipboardData.files].filter(f => /^image\//.test(f.type)) : []; if (fs.length) { e.preventDefault(); openFiles(fs); } });
+  window.addEventListener('paste', e => { if (offPhoto()) return; const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) { const tx = e.clipboardData && e.clipboardData.getData('text'); if (tx) return; } const fs = e.clipboardData ? [...e.clipboardData.files].filter(f => /^image\//.test(f.type)) : []; if (fs.length) { e.preventDefault(); openFiles(fs); } });
   // ask box
   const ai = $('#ask-in');
   ai.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); askClaude(ai.value); } if (e.key === 'Escape') { ai.blur(); if (S.claudeOpen) toggleClaude(false); } });
@@ -8975,6 +9036,9 @@ function boot() {
     return libBoot().then(n => { if (!n && !S.lib.length && !store.get('inviteOff', false) && !fromHash && S.cur && (S.cur.kind === 'sample' || S.cur.kind === 'demo')) showInvite(); }, e => { console.warn(e); });
   });
   LIB.ready = ready;
+  document.querySelectorAll('#secs button').forEach(b => { b.onclick = () => setSec(b.dataset.sec); });
+  { const hs = /^#(video|studio)$/.exec(location.hash), go = () => setSec(hs ? hs[1] : store.get('sec', 'photo'), true);   // video.js loads after this script
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go(); }
   if (!GL) toast('This browser has no WebGL2: running the reduced canvas pipeline', 4200);
   // capabilities arrive later, or never; the page is complete without them
   const cl = window.claude;
@@ -8983,6 +9047,40 @@ function boot() {
     try { cl.use('downloads').then(d => { if (d && !S.downloads) S.downloads = d; }, () => {}); } catch (e) {}
   }
 }
+// ---- sections ---------------------------------------------------------------------------------------------------
+function setSec(sec, quiet) {
+  if (!['photo', 'video', 'studio'].includes(sec)) sec = 'photo';
+  const was = appEl.dataset.sec || 'photo'; if (was === sec && !quiet) return;
+  appEl.dataset.sec = sec;
+  document.querySelectorAll('#secs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sec === sec)));
+  if (dlgEl && was !== sec) closeDialog();
+  if (sec === 'studio') { const f = $('#studio iframe'); if (!f.getAttribute('src')) f.setAttribute('src', 'studio.html?embed=1'); }
+  if (was === 'video' && sec !== 'video' && window.ChalVideo) ChalVideo.hide();
+  if (sec === 'video') { if (window.ChalVideo) ChalVideo.show(); else toast('Video could not load in this browser'); }
+  if (sec === 'photo' && was !== 'photo') { layout(); invalidate(0); }
+  store.set('sec', sec);
+}
+// photos a reel can use: what is open and what is in the Library, newest edits as they are
+function reelPhotos() {
+  const out = [], seen = new Set();
+  for (const img of [...S.imgs, ...S.lib]) { const k = img.dbid || img; if (seen.has(k) || img.kind === 'demo') continue; seen.add(k); out.push(img); }
+  return out;
+}
+async function reelThumb(img, long) { try { return await libCanvas(img, curP(img), long || 160); } catch (e) { console.warn(e); return null; } }
+// one photo through the full pipeline, with its frame and text, as a canvas (long edge in px)
+async function renderPhoto(img, long) {
+  const go = () => renderExport({ long, fmt: 'jpg', q: 92, sharp: 1, layout: 'edit', exif: false, keepCanvas: true });
+  const r = img === S.cur ? await go() : await withPhoto(img, go);
+  return r ? r.canvas : null;
+}
+// ---- the bridge to the Video section (video.js): the same engine, recipe model and parts of this page -------------
+window.CHAL = {
+  Engine, ok: () => GL, DEF, RANGE, NAMES, LOOKS, FAMS, MOODS, LEAK_NAMES, newP, cloneP, effective, lookById, rangeOf, buildUniforms, buildLut, I3,
+  el, icon, toast, seg, slider, sub, ibtn, openDialog, closeDialog, deliver, store, isPhone, phoneMQ, coarse, reduceMotion, APP_NAME, APP_SLUG, fmtBytes,
+  photoRecipe: () => S.cur ? cloneP(P) : null, photoName: () => S.cur ? S.cur.name : '', reelPhotos, reelThumb, renderPhoto, setSec, openLibrary,
+  photoThumbUrl: img => img.lib && (img.lib.thumb || img.lib.thumb0) ? img.lib.url || (img.lib.url = URL.createObjectURL(img.lib.thumb || img.lib.thumb0)) : null,
+  get downloads() { return S.downloads; }
+};
 boot();
 window.__bootMs = performance.now();
 // ---- test hooks: inert unless a test calls them -----------------------------------------------------------------
@@ -9006,5 +9104,8 @@ window.__app = {
 };
 })();
 </script>
+<script src="music.js"></script>
+<script src="video.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:' && window.self === window.top) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
