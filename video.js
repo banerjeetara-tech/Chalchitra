@@ -964,7 +964,7 @@ function openExport() {
   const note = el('p', 'note'); b.appendChild(note);
   const out = el('div', 'vout'); b.appendChild(out);
   const prog = el('div', 'eprog'), pb = el('b'); prog.appendChild(pb); prog.hidden = true; b.appendChild(prog);
-  const isMp4 = /mp4/.test(mime || ''), fmtName = isMp4 ? 'MP4 (H.264)' : mime ? 'WebM' : 'video';
+  const isMp4 = /mp4/.test(mime || ''), fmtName = /avc1/.test(mime || '') ? 'MP4 (H.264)' : isMp4 ? 'MP4' : mime ? 'WebM' : 'video';
   function upd() {
     tg.querySelectorAll('.etg').forEach(t => t.classList.toggle('on', t.id === 'v-dest-' + o.dest));
     const d = DESTS.find(x => x.id === o.dest) || DESTS[0], [W, H] = outDims(d.fmt || V.fmt, o.q), T = total();
