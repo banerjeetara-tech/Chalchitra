@@ -8,9 +8,9 @@ Chalchitra has three sections, switched at the top left:
 
 A full photo editor, built on the Vignette editor, with a GPU develop pipeline.
 
-- **Looks:** 28 film looks in seven families (Classic, Warm, Cool, Faded, Cinematic, Night, Mono), with strength and mood.
+- **Looks:** film looks in seven families (Classic, Warm, Cool, Faded, Cinematic, Night, Mono), with strength and mood.
 - **Light and colour:** exposure, contrast, highlights, shadows, whites, blacks, temperature, tint, vibrance, saturation, texture, clarity and dehaze.
-- **Colour grading:** tone curves, a colour mixer, three-way grading wheels and point colour.
+- **Colour grading:** point and parametric tone curves, a colour mixer and three-way grading wheels.
 - **Masks:** brush, linear, radial, luminance, colour, sky and subject.
 - **Film effects:** grain, halation, bloom, diffuse glow, vignette, dust, scratches, light leaks, tilt-shift and motion blur.
 - **Raw photos:** opened through the bundled FlashRaw decoder in `lib/flashraw`.
