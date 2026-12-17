@@ -1,16 +1,16 @@
 {
   "name": "Chalchitra · Photo and video editor",
   "short_name": "Chalchitra",
-  "description": "Edit photos with film looks, grade and trim videos, make Reels and Stories. Everything stays on your device.",
+  "description": "Edit photos, make videos, add music, text and captions. Simple tools for beginners, pro tools when you want them. Everything stays on your device.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0c0c0c",
-  "theme_color": "#151515",
+  "background_color": "#f3f4f8",
+  "theme_color": "#ffffff",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }],
   "shortcuts": [
-    { "name": "Video", "url": "./#video" },
-    { "name": "Studio", "url": "./#studio" }
+    { "name": "Edit a photo", "url": "./#photo" },
+    { "name": "Make a video", "url": "./#video" }
   ]
 }

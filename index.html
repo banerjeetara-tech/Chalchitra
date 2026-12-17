@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#151515">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
@@ -12,7 +12,7 @@
 <title>Chalchitra · Photo and video editor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="artifact-thumbnail" href="thumb.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,700;1,400&family=Caveat:wght@500&family=Courier+Prime&family=Archivo:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,700;1,400&family=Caveat:wght@500&family=Courier+Prime&family=Archivo:wght@800&display=swap">
 <style>
 [hidden]{display:none!important}
 /* Layout: a quiet workbench. Neutral grey chrome (no hue, so it never biases colour judgement), the photograph is the only colour. */
@@ -1081,12 +1081,12 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
 @media (max-width:820px), (pointer:coarse) and (max-height:500px){#invite{top:48px}}
 
 /* ================= Chalchitra: brand, accent, the three sections ================= */
-:root{--ac:#ff5a5f;--ac2:#ffb347;--acg:linear-gradient(135deg,#ff5a5f,#ffb347);--ach:#ff6e72}
+:root{--ac:#2f6bff;--ac2:#5b8cff;--acg:linear-gradient(135deg,#2f6bff,#5b8cff);--ach:#1f57e6}
 .brand{letter-spacing:.12em}
 .brand .bmark{width:22px;height:22px;flex:none;display:block}
 .brand b{font-weight:600;color:var(--ac)}
-#invite .imark i{border-radius:3px;background:var(--acg);box-shadow:0 0 18px rgba(255,110,90,.45)}
-/* the coral is for the brand, the main button and the tab you are on; everything around the picture stays neutral grey */
+#invite .imark i{border-radius:3px;background:var(--acg)}
+/* the accent is for the brand, the main button and the tab you are on; everything around the picture stays neutral grey */
 .btn.pri,#app[data-theme="light"] .btn.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
 .btn.pri:hover,#app[data-theme="light"] .btn.pri:hover{background:var(--ach);color:#fff}
 .btn.pri:disabled{opacity:.45}
@@ -1099,13 +1099,12 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
 #secs button[aria-pressed="true"] svg{color:var(--ac)}
 #app[data-theme="light"] #secs button[aria-pressed="true"]{background:#fff}
 /* outside Photo the top bar keeps the brand, the switcher and the section's own buttons */
-#app:not([data-sec="photo"]) #top>:not(.brand):not(#secs):not(.sp):not(.vtop){display:none!important}
 .vtop{display:none!important}
 #app[data-sec="video"] .vtop{display:inline-flex!important}
 .secv{position:absolute;left:0;right:0;top:44px;bottom:0;z-index:8;background:var(--bg0);display:none;flex-direction:column;min-height:0}
 #app[data-sec="video"] #vsec{display:flex}
 #app[data-sec="studio"] #studio{display:block}
-#studio iframe{border:0;width:100%;height:100%;display:block;background:#0c0c0c}
+
 #app:not([data-sec="photo"]) #b-claude,#app:not([data-sec="photo"]) #ask,#app:not([data-sec="photo"]) #invite,#app:not([data-sec="photo"]) #ghosttip{visibility:hidden}
 @media (max-width:820px), (pointer:coarse) and (max-height:500px){
   .secv{top:48px}
@@ -1117,10 +1116,294 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
 }
 @media (max-width:360px){#secs button span{display:none}}
 </style>
-<div id="app" data-tool="view" data-sec="photo">
+<style id="chal-fresh">
+/* ================= Chalchitra Fresh: light by default, one blue accent, soft cards, big targets ================= */
+:root{
+  --bg0:#0f1115; --bg1:#171a20; --bg2:#1e222a; --bg3:#262b35; --bg4:#313744;
+  --ln:#272b34; --ln2:#343a46; --ln3:#4a5160;
+  --t1:#f2f4f8; --t2:#b4bac7; --t3:#7d8494; --t4:#5b6170; --bench:#0b0c0f;
+  --ac:#5b8cff; --ach:#7aa2ff; --acs:#1c2747; --ac2:#8fb0ff; --acg:linear-gradient(135deg,#5b8cff,#2f6bff);
+  --okc:#12b76a; --wrn:#f79009; --dng:#e5484d; --blu:#5b8cff;
+  --sh1:0 1px 2px rgba(0,0,0,.35); --sh2:0 8px 24px rgba(0,0,0,.35);
+  --card:#171a20; --toph:56px;
+  --f:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+html{background:#0f1115}
+html[data-theme="light"],html[data-theme="light"] body{background:#f3f4f8}
+#app[data-theme="light"]{
+  --bg0:#f3f4f8; --bg1:#ffffff; --bg2:#f3f4f8; --bg3:#e9ecf2; --bg4:#dde1e9;
+  --ln:#e3e6ee; --ln2:#d6dae3; --ln3:#b9bfcc;
+  --t1:#14161c; --t2:#4b5262; --t3:#8a91a1; --t4:#a8aebb; --bench:#e9ebf1;
+  --ac:#2f6bff; --ach:#1f57e6; --acs:#e8efff; --ac2:#5b8cff; --acg:linear-gradient(135deg,#2f6bff,#5b8cff);
+  --sh1:0 1px 2px rgba(16,24,40,.06); --sh2:0 8px 24px rgba(16,24,40,.08); --card:#ffffff;
+}
+/* things that float on the picture keep a dark glass in both themes */
+#app[data-theme="light"] #view>:not(canvas){--bg0:#0f1115;--bg1:#171a20;--bg2:#1e222a;--bg3:#262b35;--bg4:#313744;--ln:#272b34;--ln2:#343a46;--ln3:#4a5160;--t1:#f2f4f8;--t2:#b4bac7;--t3:#7d8494;--t4:#5b6170;--ac:#5b8cff;--acs:#1c2747}
+body{font-size:13px}
+#app{font-family:var(--f)}
+svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+::selection{background:var(--acs);color:var(--t1)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+
+/* ---- top bar: a white bar, the brand, the switcher ---- */
+#top{height:var(--toph);gap:6px;background:var(--bg1);border-bottom:1px solid var(--ln);box-shadow:var(--sh1);z-index:9}
+#app[data-theme="light"] #top{border-color:var(--ln)}
+#app:not([data-sec="photo"]) #top{background:var(--bg1)}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.01em;text-transform:none;margin-right:12px;gap:9px}
+.brand .bmark{width:28px;height:28px}
+.brand b{font-weight:700;color:var(--ac)}
+#secs{display:flex;gap:4px;padding:4px;margin:0;background:var(--bg2);border:0;border-radius:999px;flex:none}
+#app[data-theme="dark"] #secs{background:var(--bg0)}
+#secs button{height:40px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--t2);font-size:14px;font-weight:600;white-space:nowrap;transition:background .15s,color .15s}
+#secs button svg.hi{width:20px;height:20px}
+#secs button .chev{width:16px;height:16px;margin-left:-2px;opacity:.75}
+#secs button:hover{color:var(--t1)}
+#secs button[aria-pressed="true"],#app[data-theme="light"] #secs button[aria-pressed="true"]{background:var(--acs);color:var(--ac)}
+#secs button[aria-pressed="true"] svg{color:var(--ac)}
+#secs button[aria-expanded="true"]{background:var(--bg1);color:var(--t1);box-shadow:var(--sh1)}
+/* outside the pro Photo section the bar keeps the brand, the switcher, the theme and the section's own buttons */
+#app:not([data-sec="photo"]) #top>:not(.brand):not(#secs):not(.sp):not(.vtop):not(.tball){display:none!important}
+.tball{display:inline-flex}
+#b-theme.tball svg{width:20px;height:20px}
+.secv{top:var(--toph);background:var(--bg0)}
+#invite{top:var(--toph)}
+#lib{top:var(--toph)}
+#toast{top:calc(var(--toph) + 12px);background:#14161c;color:#fff;border-radius:999px;padding:10px 16px;font-size:13.5px;box-shadow:0 8px 24px rgba(16,24,40,.18)}
+#app[data-theme="dark"] #toast{background:#f2f4f8;color:#14161c}
+#app[data-sec="home"] #home{display:block}
+#app[data-sec="easy"] #easy{display:block}
+#studio iframe,#easy iframe{border:0;width:100%;height:100%;display:block;background:var(--bg0)}
+
+/* ---- buttons: 12px corners, real targets ---- */
+.btn{height:36px;padding:0 14px;border-radius:12px;font-weight:600;font-size:13.5px;gap:7px}
+.btn.ln{border:1px solid var(--ln2);background:var(--bg1);color:var(--t1)}
+.btn.ln:hover{background:var(--bg2)}
+.btn.pri,#app[data-theme="light"] .btn.pri{background:var(--ac);color:#fff;border-color:var(--ac);box-shadow:0 1px 2px rgba(47,107,255,.25)}
+.btn.pri:hover,#app[data-theme="light"] .btn.pri:hover{background:var(--ach);color:#fff}
+.btn.big{height:48px;border-radius:14px;font-size:15px}
+.ib{border-radius:12px;width:36px;height:36px}
+.ib:hover{background:var(--bg2)}
+.ib[aria-pressed="true"],.ib.on,#app[data-theme="light"] .ib.on{background:var(--acs);color:var(--ac);border-color:transparent}
+#top .ib svg.i{width:20px;height:20px;stroke-width:1.35}
+#b-mode{height:36px;border-radius:999px;padding:0 14px;font-size:13px;font-weight:600;border:1px solid var(--ln2);background:var(--bg1);color:var(--t1);letter-spacing:0}
+.chip{border-radius:999px}
+.chip.on,#app[data-theme="light"] .chip.on,#app[data-theme="light"] .cchip.on{background:var(--acs);color:var(--ac);border-color:transparent}
+.seg{background:var(--bg2);border-color:var(--ln);border-radius:12px;padding:2px}
+.seg button{border-radius:10px}
+.seg button.on{background:var(--bg1);color:var(--ac);box-shadow:var(--sh1)}
+.seg2 button.on,#app[data-theme="light"] .seg2 button.on{background:var(--acs);color:var(--ac);border-color:transparent}
+.tab.on{color:var(--ac)}
+.tab.on::after{background:var(--ac);height:2px}
+.sl .fl,#app[data-theme="light"] .sl .fl{background:var(--ac)}
+.sl .th,#app[data-theme="light"] .sl .th{background:#fff;box-shadow:0 0 0 1.5px var(--ac),0 1px 3px rgba(16,24,40,.2);border-radius:3px}
+#app[data-theme="light"] .sl .tr::before{background:var(--trk,#dfe3ea)}
+#app[data-theme="light"] .lmark,#app[data-theme="light"] .lcell.cur canvas,#app[data-theme="light"] .lk.on{border-color:var(--ac)}
+#app[data-theme="light"] .look.on{outline-color:var(--ac)}
+.lempty .big{background:var(--ac);color:#fff;border-radius:14px}
+#app.lib-on #b-lib,.lhd .btn.on{background:var(--acs);color:var(--ac);border-color:transparent}
+.dlg{background:rgba(15,17,21,.45)}
+.dlg .box{border-radius:20px;border:1px solid var(--ln);box-shadow:0 24px 64px rgba(16,24,40,.22)}
+.dlg h2{font-size:16px;font-weight:700;padding:18px 20px 0;letter-spacing:-.01em}
+.dlg .bd{padding:12px 20px 18px;font-size:14px}
+.dlg .ft{padding:14px 20px}
+#menu{border-radius:16px;padding:6px;border:1px solid var(--ln);box-shadow:0 16px 40px rgba(16,24,40,.16);min-width:220px}
+#menu button{height:44px;border-radius:10px;font-size:14px;color:var(--t1)}
+#menu button:hover{background:var(--bg2)}
+[data-tip]:hover::after{background:#14161c;color:#fff;border:0;border-radius:8px;padding:6px 9px}
+/* hairlines instead of black rules */
+#left{border-right:1px solid var(--ln)}#right{border-left:1px solid var(--ln)}
+#strip,#mtabs,#dhandle{border-top-color:var(--ln)!important}
+#stage{background:var(--bench)}
+#busy{border-radius:14px}
+
+/* ---- Simple mode: a white tool bar, labels under icons, the chosen tool in a soft blue pill ---- */
+#app[data-mode="simple"] #simple,#app[data-theme="light"] #simple{background:var(--bg1);border-top:1px solid var(--ln);box-shadow:0 -6px 20px rgba(16,24,40,.05)}
+#simple .stools{height:72px;border-top:1px solid var(--ln);padding-top:4px}
+.stool{gap:3px;color:var(--t2);font-size:11.5px;font-weight:600;letter-spacing:0;min-height:56px;border-radius:12px}
+.stool svg.i{width:56px;height:32px;padding:4px 16px;border-radius:999px;stroke-width:1.15;transition:background .18s,color .18s}
+.stool.on,#app[data-theme="light"] .stool.on{color:var(--ac)}
+.stool.on svg.i{background:var(--acs)}
+.stool.on::before,#app[data-theme="light"] .stool.on::before{display:none}
+.stool.mod::after{top:5px;right:calc(50% - 24px);width:6px;height:6px;background:var(--ac)}
+@media (hover:hover){.stool:hover{color:var(--t1)}}
+#app[data-mode="simple"] #top .ib svg,#app[data-mode="simple"] #top .ib{filter:none}
+
+/* ---- welcome screen of the pro Photo section ---- */
+#invite,#app[data-theme="light"] #invite{background:var(--bg0)}
+#app[data-theme="light"] #view>#invite{--bg0:#f3f4f8;--bg1:#ffffff;--bg2:#f3f4f8;--bg3:#e9ecf2;--bg4:#dde1e9;--ln:#e3e6ee;--ln2:#d6dae3;--ln3:#b9bfcc;--t1:#14161c;--t2:#4b5262;--t3:#8a91a1;--t4:#a8aebb;--ac:#2f6bff;--acs:#e8efff;color-scheme:light;color:var(--t1)}
+#invite h4{font-weight:700;color:var(--t1)}
+#invite p{color:var(--t2);font-size:15px}
+#invite .imark{letter-spacing:0;text-transform:none;font-size:15px;font-weight:700;color:var(--t1)}
+#invite .imark i{width:14px;height:14px;border-radius:5px;background:var(--acg);box-shadow:none}
+#invite .big,#app[data-theme="light"] #invite .big{background:var(--ac);color:#fff;border-radius:14px;box-shadow:0 6px 16px rgba(47,107,255,.25)}
+#invite .big:hover{background:var(--ach)}
+#invite .ilab{text-transform:none;letter-spacing:0;font-size:14px;color:var(--t1);font-weight:600}
+#invite .itile canvas{border-radius:14px;box-shadow:var(--sh2)}
+#invite .ihero{border-radius:20px}
+#invite .x{border-radius:999px;background:var(--bg1);box-shadow:var(--sh1)}
+
+/* ---- the Pro menu under the switcher ---- */
+#promenu{position:fixed;z-index:70;width:min(320px,calc(100vw - 24px));background:var(--bg1);border:1px solid var(--ln);border-radius:16px;padding:6px;box-shadow:0 16px 40px rgba(16,24,40,.18);animation:pmin .16s ease-out}
+@keyframes pmin{from{opacity:0;transform:translateY(-4px)}}
+#promenu .pmh{padding:10px 12px 6px;font-size:12px;color:var(--t3);font-weight:600}
+#promenu button{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 10px;border-radius:12px;text-align:left;color:var(--t1)}
+#promenu button:hover,#promenu button:focus-visible{background:var(--bg2)}
+#promenu button.on{background:var(--acs)}
+#promenu .pi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--acs);color:var(--ac);flex:none}
+#promenu b{display:block;font-size:14.5px;font-weight:600}
+#promenu span span{display:block;font-size:12.5px;color:var(--t2);margin-top:2px;line-height:1.35}
+
+/* ---- Home ---- */
+#home{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;color:var(--t1);font-size:15px}
+.hwrap{max-width:820px;margin:0 auto;padding:16px var(--gutr) calc(36px + env(safe-area-inset-bottom,0px)) var(--gut)}
+.hhero{position:relative;border-radius:24px;padding:18px 18px 22px;overflow:hidden;background:linear-gradient(165deg,#e4ecff 0%,#f1f5ff 55%,#ffffff 100%);border:1px solid #dfe7fb}
+#app[data-theme="dark"] .hhero{background:linear-gradient(165deg,#1b2645 0%,#171d2c 60%,#171a20 100%);border-color:#252d40}
+.hhero .hill{display:block;width:100%;height:auto;max-height:178px;margin:0 auto 6px}
+.hhero h1{margin:0;font-size:26px;line-height:1.18;font-weight:700;letter-spacing:-.02em;color:var(--t1)}
+.hhero p{margin:8px 0 0;font-size:15px;line-height:1.45;color:var(--t2)}
+.hhero .hbrand{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--t1);margin-bottom:4px}
+.hhero .hbrand b{color:var(--ac)}
+.hhero .hbrand svg{width:26px;height:26px}
+.hhero .htheme{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.75);color:var(--t1);box-shadow:var(--sh1)}
+#app[data-theme="dark"] .hhero .htheme{background:rgba(255,255,255,.08)}
+.hil .s1{fill:#ffffff}.hil .s2{fill:#d6e2ff}.hil .s3{fill:#2f6bff}.hil .s4{fill:#8fb0ff}.hil .s5{fill:#1d2b52}.hil .s6{fill:#ffd166}.hil .s7{fill:#7a5af8}.hil .s8{fill:#bfd0ff}.hil .sh{fill:#1d2b52;opacity:.10}
+.hil .ln{fill:none;stroke:#2f6bff;stroke-width:3;stroke-linecap:round}
+.hil .w{fill:#fff}
+#app[data-theme="dark"] .hil .s1{fill:#232a3a}#app[data-theme="dark"] .hil .s2{fill:#2a3a66}#app[data-theme="dark"] .hil .s5{fill:#0d1222}#app[data-theme="dark"] .hil .s8{fill:#33467a}#app[data-theme="dark"] .hil .sh{fill:#000;opacity:.3}
+.hcont{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.hcont:empty{display:none}
+.hrow{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:12px 14px;border-radius:16px;background:var(--card);border:1px solid var(--ln);box-shadow:var(--sh1);text-align:left;color:var(--t1)}
+.hrow:active{transform:scale(.99)}
+.hrow .hic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--ac);color:#fff}
+.hrow .htx{flex:1;min-width:0}
+.hrow b{display:block;font-size:15px;font-weight:600}
+.hrow small{display:block;font-size:13px;color:var(--t2);margin-top:2px}
+.hrow .go{color:var(--t3)}
+.hsteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 4px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--ln);box-shadow:var(--sh1)}
+.hstep{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:12px;line-height:1.3;color:var(--t2);font-weight:500}
+.hstep i{width:28px;height:28px;border-radius:999px;display:grid;place-items:center;background:var(--acs);color:var(--ac);font-style:normal;font-weight:700;font-size:13px}
+.hsteps .hhead{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--t1);margin:0 0 2px 2px}
+.hgrp{margin-top:26px}
+.hgrp h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.hgrp h2 .gi{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--acs);color:var(--ac)}
+.hgrp h2 .gi svg{width:18px;height:18px}
+.hgrp>p{margin:4px 0 12px 42px;font-size:13.5px;color:var(--t2)}
+.hgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.htask{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:128px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--ln);box-shadow:var(--sh1),var(--sh2);text-align:left;color:var(--t1);transition:transform .12s,box-shadow .15s}
+.htask:active{transform:scale(.98)}
+@media (hover:hover){.htask:hover{box-shadow:0 2px 4px rgba(16,24,40,.06),0 14px 32px rgba(16,24,40,.12)}}
+.htask .tic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--tb,#e8efff);color:var(--tc,#2f6bff)}
+.htask b{display:block;margin-top:12px;font-size:15px;font-weight:600;line-height:1.25;letter-spacing:-.005em}
+.htask small{display:block;margin-top:4px;font-size:12.5px;line-height:1.35;color:var(--t2)}
+.htask .need{position:absolute;right:12px;top:14px;font-size:11px;font-weight:600;color:var(--t3);display:flex;align-items:center;gap:3px}
+.htask .need svg{width:14px;height:14px;stroke-width:2}
+.htask.hero{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:84px;padding:16px;background:var(--acg);border:0;color:#fff;box-shadow:0 10px 24px rgba(47,107,255,.28)}
+.htask.hero .tic{background:rgba(255,255,255,.2);color:#fff;width:52px;height:52px;border-radius:14px}
+.htask.hero b{margin:0;font-size:17px;font-weight:700}
+.htask.hero small{color:rgba(255,255,255,.88);font-size:13px}
+.htask.hero .need{position:static;margin-left:auto;color:#fff;background:rgba(255,255,255,.2);height:36px;padding:0 12px;border-radius:999px;font-size:13px}
+.htask .tx{min-width:0}
+.htask.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:76px}
+.htask.wide b{margin-top:0;display:flex;align-items:center;gap:8px}
+.htask.wide .tx{flex:1}
+.htask .go{color:var(--t3);margin-left:auto}
+.htask .tag{font-style:normal;font-size:11px;font-weight:700;height:20px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;background:var(--bg3);color:var(--t2)}
+.t-blue{--tb:#e8efff;--tc:#2f6bff}.t-violet{--tb:#efeafe;--tc:#6e4ff6}.t-green{--tb:#e3f8ee;--tc:#0e9f5d}.t-pink{--tb:#fde9f2;--tc:#d63a7c}.t-cyan{--tb:#e0f5fa;--tc:#0b8fb0}.t-indigo{--tb:#e9ebff;--tc:#4851e0}.t-slate{--tb:#eceff4;--tc:#3d4658}
+#app[data-theme="dark"] .t-blue{--tb:#1c2747;--tc:#8fb0ff}#app[data-theme="dark"] .t-violet{--tb:#2a2147;--tc:#b9a6ff}#app[data-theme="dark"] .t-green{--tb:#13301f;--tc:#5fd69b}#app[data-theme="dark"] .t-pink{--tb:#3a1a2a;--tc:#f59bc2}#app[data-theme="dark"] .t-cyan{--tb:#112f38;--tc:#6fd3ec}#app[data-theme="dark"] .t-indigo{--tb:#1f2247;--tc:#a3a8ff}#app[data-theme="dark"] .t-slate{--tb:#262b35;--tc:#c3c9d6}
+.hfoot{margin-top:28px;display:flex;flex-direction:column;gap:10px}
+.hset{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--ln);box-shadow:var(--sh1);width:100%;text-align:left;color:var(--t1)}
+.hset .hic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg2);color:var(--t1);flex:none}
+.hset .htx{flex:1}.hset b{display:block;font-size:15px;font-weight:600}.hset small{display:block;font-size:13px;color:var(--t2);margin-top:1px}
+.hsw{width:48px;height:28px;border-radius:999px;background:var(--ln2);position:relative;flex:none;transition:background .2s}
+.hsw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.hsw.on{background:var(--ac)}.hsw.on::after{transform:translateX(20px)}
+.hpriv{display:flex;align-items:center;gap:10px;justify-content:center;font-size:13px;color:var(--t3);padding:8px 0}
+.hpriv svg{width:18px;height:18px}
+@media (min-width:700px){.hgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.hhero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;padding:28px}.hhero .hill{order:2;max-height:220px}.hhero h1{font-size:30px}}
+
+/* ---- computers: in the two Pro sections the bar is full of that editor's tools, so the switcher folds to icons ---- */
+@media (min-width:821px) and (min-height:501px), (min-width:821px) and (pointer:fine){
+  #top .ib{width:32px;height:32px}
+  #top .btn{height:34px}
+  #app[data-sec="photo"] #secs button:not(#secs-pro),#app[data-sec="video"] #secs button:not(#secs-pro){width:40px;padding:0}
+  #app[data-sec="photo"] #secs button:not(#secs-pro) span,#app[data-sec="video"] #secs button:not(#secs-pro) span{display:none}
+  #app[data-sec="photo"] .brand span,#app[data-sec="video"] .brand span{display:none}
+  #app[data-sec="photo"] .brand,#app[data-sec="video"] .brand{margin-right:4px}
+  #app[data-sec="photo"] #b-theme{display:none}
+  #secs-pro{position:relative}
+}
+/* ---- phones ---- */
+@media (max-width:820px), (pointer:coarse) and (max-height:500px){
+  :root{--toph:56px}
+  #top{height:var(--toph);gap:2px;padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px))}
+  #top .brand{display:none!important}
+  #secs{flex:1 1 auto;min-width:0;margin:0}
+  #secs button{flex:1 1 0;min-width:0;height:44px;padding:0 6px;gap:5px;font-size:13.5px}
+  #secs button span{display:inline!important}
+  #secs button svg.hi{width:20px;height:20px}
+  .tball{display:none!important}
+  /* in the two Pro sections the bar also holds that editor's own buttons: the switcher folds to icons */
+  #app[data-sec="photo"] #secs,#app[data-sec="video"] #secs{flex:none;padding:3px;gap:2px}
+  #app[data-sec="photo"] #secs button,#app[data-sec="video"] #secs button{flex:none;width:38px;height:40px;padding:0}
+  #app[data-sec="photo"] #secs button span,#app[data-sec="video"] #secs button span,#app[data-sec="photo"] #secs .chev,#app[data-sec="video"] #secs .chev{display:none!important}
+  #app[data-sec="photo"] #secs #secs-pro,#app[data-sec="video"] #secs #secs-pro{width:auto;padding:0 10px}
+  #app[data-sec="photo"] #secs #secs-pro span,#app[data-sec="video"] #secs #secs-pro span{display:inline!important}
+  #app[data-sec="photo"] #top,#app[data-sec="video"] #top{gap:0}
+  #top .btn.ln.vtop{border-color:transparent;background:none;width:40px;padding:0;justify-content:center}
+  #top .btn.pri.vtop{width:44px;padding:0;justify-content:center;border-radius:12px}
+  /* there is no room for every section beside that editor's buttons: Home and the Pro menu stay, Home has the rest */
+  #app[data-sec="photo"] #secs [data-sec="easy"],#app[data-sec="photo"] #secs [data-sec="studio"],#app[data-sec="video"] #secs [data-sec="easy"],#app[data-sec="video"] #secs [data-sec="studio"]{display:none}
+  #top .ib{width:38px;height:44px}
+  #top .grp{padding:0 2px;border-left:0}
+  #app[data-sec="photo"] #b-lib{display:none}
+  #b-mode{height:36px;padding:0 10px;font-size:12.5px}
+  #app[data-mode="simple"] #top,#app[data-mode="simple"][data-theme="light"] #top{position:relative;height:var(--toph);padding:0 max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));background:var(--bg1);border-bottom:1px solid var(--ln)}
+  #app[data-mode="simple"] #main{height:auto;flex:1 1 0;min-height:0}
+  #app[data-mode="simple"] #top .ib{width:38px;height:44px}
+  #app[data-mode="simple"] #top #b-export{width:40px;height:44px}
+  #app[data-mode="simple"] #top #b-mode{height:36px;border-radius:999px;font-size:12.5px}
+  #app[data-mode="simple"] #cap{top:12px}
+  #app[data-mode="simple"] #lookname{top:14px}
+  #app[data-mode="simple"] #lab-a,#app[data-mode="simple"] #lab-b{top:12px}
+  #simple .stools{height:70px}
+  #simple .spanel{height:156px}
+  #invite .ihero::after{background:linear-gradient(to bottom,rgba(0,0,0,0),var(--bg0))}
+  #invite .ihero{border-radius:0}
+  .hwrap{padding-top:12px}
+}
+@media (pointer:coarse) and (max-height:500px) and (orientation:landscape){:root{--toph:52px}#top{height:var(--toph)}#app #mtabs,#app #drawer,#app[data-mode="simple"] #simple{border-left-color:var(--ln)}}
+@media (max-width:360px){#secs button svg.hi{display:none}#app[data-sec="photo"] #secs button svg.hi,#app[data-sec="video"] #secs button svg.hi{display:block}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="h-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v10.5a1 1 0 0 0 1 1H10v-6h4v6h3.5a1 1 0 0 0 1-1V9"/></symbol>
+<symbol id="h-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="m21 15.5-4.5-4.5L7 20.5"/></symbol>
+<symbol id="h-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="m15.5 10.5 5-3v9l-5-3"/></symbol>
+<symbol id="h-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+<symbol id="h-chevd" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol>
+<symbol id="h-chevr" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+<symbol id="h-text" viewBox="0 0 24 24"><path d="M4.5 7V5h11v2M10 5v13M7.5 18h5"/><circle cx="18" cy="15.5" r="3.5"/><path d="M16.8 16.3c.6.6 1.8.6 2.4 0"/></symbol>
+<symbol id="h-cutout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3.5" stroke-dasharray="2.6 2.6"/><circle cx="12" cy="10" r="3"/><path d="M6.8 18.5c.9-2.6 2.9-3.8 5.2-3.8s4.3 1.2 5.2 3.8"/></symbol>
+<symbol id="h-skin" viewBox="0 0 24 24"><circle cx="11" cy="13" r="7.5"/><path d="M8.5 15.2c1.4 1.3 3.6 1.3 5 0M8.6 11.2v.1M13.4 11.2v.1"/><path d="M19 2.5v4M17 4.5h4"/></symbol>
+<symbol id="h-collage" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M11 3v18M11 12.5h10"/></symbol>
+<symbol id="h-join" viewBox="0 0 24 24"><rect x="2" y="7" width="8" height="10" rx="2"/><rect x="14" y="7" width="8" height="10" rx="2"/><path d="M10 12h4"/><path d="M12 4v2M12 18v2"/></symbol>
+<symbol id="h-trim" viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 17M8.2 16 20 7"/></symbol>
+<symbol id="h-slides" viewBox="0 0 24 24"><rect x="3" y="7.5" width="14.5" height="12" rx="2.5"/><path d="M7 4.5h11.5a2.5 2.5 0 0 1 2.5 2.5v9"/><path d="M8.7 10.8v5.4l4.3-2.7z"/></symbol>
+<symbol id="h-music" viewBox="0 0 24 24"><path d="M9 17.5V5.5l11-2v12"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="M9 9.5l11-2"/></symbol>
+<symbol id="h-caps" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M10.4 10.3a2.2 2.2 0 1 0 0 3.4M17 10.3a2.2 2.2 0 1 0 0 3.4"/></symbol>
+<symbol id="h-speed" viewBox="0 0 24 24"><path d="M4.2 17.5a8.5 8.5 0 1 1 15.6 0"/><path d="m12 13.5 4.2-4.2"/><circle cx="12" cy="13.5" r="1.3"/><path d="M12 5.5v1.5M6.3 8l1 1M17.7 8l-1 1"/></symbol>
+<symbol id="h-film" viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="18" rx="2.5"/><path d="M7.5 3v18M16.5 3v18M3.5 8h4M3.5 12h4M3.5 16h4M16.5 8h4M16.5 12h4M16.5 16h4"/></symbol>
+<symbol id="h-mp3" viewBox="0 0 24 24"><path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/></symbol>
+<symbol id="h-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="h-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+<symbol id="h-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+<symbol id="h-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+<symbol id="h-wave" viewBox="0 0 24 24"><path d="M3 12h1.5M7 8v8M10.5 5v14M14 9v6M17.5 7v10M21 12h-.5"/></symbol>
+<symbol id="h-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</defs></svg>
+<div id="app" data-tool="view" data-sec="home" data-theme="light">
   <header id="top">
-    <div class="brand"><svg class="bmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a5f"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs><rect x="40" y="96" width="432" height="320" rx="56" fill="url(#bmg)"/><g fill="#151515"><rect x="72" y="124" width="34" height="26" rx="6"/><rect x="72" y="243" width="34" height="26" rx="6"/><rect x="72" y="362" width="34" height="26" rx="6"/><rect x="406" y="124" width="34" height="26" rx="6"/><rect x="406" y="243" width="34" height="26" rx="6"/><rect x="406" y="362" width="34" height="26" rx="6"/><path d="M214 190v132l112-66z"/></g></svg><span>Chal<b>chitra</b></span></div>
-    <nav id="secs" aria-label="Sections"><button type="button" data-sec="photo" aria-pressed="true"><svg class="i"><use href="#i-sun"/></svg><span>Photo</span></button><button type="button" data-sec="video"><svg class="i"><use href="#i-film"/></svg><span>Video</span></button><button type="button" data-sec="studio"><svg class="i"><use href="#i-sparkle"/></svg><span>Studio</span></button></nav>
+    <div class="brand"><svg class="bmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><rect x="40" y="96" width="432" height="320" rx="72" fill="url(#bmg)"/><g fill="#fff"><rect x="76" y="128" width="30" height="24" rx="8" opacity=".55"/><rect x="76" y="244" width="30" height="24" rx="8" opacity=".55"/><rect x="76" y="360" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="128" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="244" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="360" width="30" height="24" rx="8" opacity=".55"/><path d="M216 186c0-10 11-16 19-11l104 66c8 5 8 17 0 22l-104 66c-8 5-19-1-19-11z"/></g></svg><span>Chal<b>chitra</b></span></div>
+    <nav id="secs" aria-label="Sections"><button type="button" data-sec="home" aria-pressed="true"><svg class="hi" aria-hidden="true"><use href="#h-home"/></svg><span>Home</span></button><button type="button" data-sec="easy" aria-pressed="false"><svg class="hi" aria-hidden="true"><use href="#h-photo"/></svg><span>Photo</span></button><button type="button" data-sec="studio" aria-pressed="false"><svg class="hi" aria-hidden="true"><use href="#h-video"/></svg><span>Video</span></button><button type="button" id="secs-pro" aria-haspopup="menu" aria-expanded="false" aria-pressed="false" aria-label="Pro tools"><svg class="hi" aria-hidden="true"><use href="#h-sliders"/></svg><span>Pro</span><svg class="hi chev" aria-hidden="true"><use href="#h-chevd"/></svg></button></nav>
     <button class="ib" id="b-lib" data-tip="Library  G" aria-label="Library"><svg class="i"><use href="#i-grid"/></svg></button>
     <button class="btn pri pro-only only-d" id="b-open"><svg class="i"><use href="#i-open"/></svg>Open photo</button>
     <input type="file" id="file" accept="image/*,.cr2,.cr3,.crw,.nef,.nrw,.arw,.srf,.sr2,.dng,.raf,.orf,.rw2,.rwl,.pef,.srw,.x3f,.3fr,.fff,.iiq,.mos,.erf,.kdc,.dcr,.mrw,.mef,.gpr" multiple hidden>
@@ -1163,19 +1446,20 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
       <button class="ib" id="b-redo" data-tip="Redo  Ctrl Shift Z"><svg class="i"><use href="#i-redo"/></svg></button>
     </div>
     <button class="ib only-m" id="b-before-m" aria-label="Hold to see the original"><svg class="i"><use href="#i-before"/></svg></button>
-    <button class="only-m" id="b-mode">Pro</button>
+    <button class="only-m" id="b-mode">All tools</button>
     <button class="ib" id="b-more" aria-label="More" data-tip="More: copy and paste settings, share, theme, sound, shortcuts, About"><svg class="i"><use href="#i-more"/></svg></button>
     <div class="grp r inmenu">
       <button class="ib" id="b-copy" data-tip="Copy settings  Ctrl Shift C"><svg class="i"><use href="#i-copy"/></svg></button>
       <button class="ib" id="b-paste" data-tip="Paste settings  Ctrl Shift V"><svg class="i"><use href="#i-paste"/></svg></button>
     </div>
     <div class="grp r inmenu">
-      <button class="ib" id="b-theme" data-tip="Light or dark"><svg class="i"><use href="#i-contrast"/></svg></button><button class="ib" id="b-sound" data-tip="Sound"><svg class="i"><use href="#i-sound"/></svg></button>
+      <button class="ib" id="b-sound" data-tip="Sound"><svg class="i"><use href="#i-sound"/></svg></button>
       <button class="ib" id="b-share" data-tip="Share the recipe as a link"><svg class="i"><use href="#i-link"/></svg></button>
       <button class="ib" id="b-keys" data-tip="Keyboard shortcuts  ?"><svg class="i"><use href="#i-keys"/></svg></button>
       <button class="ib" id="b-about" data-tip="About"><svg class="i"><use href="#i-info"/></svg></button>
     </div>
-    <button class="btn ln" id="b-export" aria-label="Export"><svg class="i"><use href="#i-export"/></svg><span class="only-d">Export</span></button>
+    <button class="ib tball" id="b-theme" data-tip="Light or dark" aria-label="Light or dark"><svg class="hi"><use href="#h-moon"/></svg></button>
+    <button class="btn ln" id="b-export" aria-label="Save"><svg class="i"><use href="#i-export"/></svg><span class="only-d">Save</span></button>
   </header>
 
   <div id="main">
@@ -1224,7 +1508,9 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
     <div id="simple"><div class="spanel" id="spanel"></div><nav class="stools" id="stools"></nav></div>
   </div>
   <section id="vsec" class="secv" aria-label="Video"></section>
-  <section id="studio" class="secv" aria-label="Studio"><iframe title="Chalchitra Studio" allow="autoplay; microphone; clipboard-write; fullscreen"></iframe></section>
+  <section id="studio" class="secv" aria-label="Video"><iframe title="Chalchitra Video" allow="autoplay; microphone; clipboard-write; fullscreen"></iframe></section>
+  <section id="easy" class="secv" aria-label="Photo"><iframe title="Chalchitra Photo" allow="clipboard-write; fullscreen"></iframe></section>
+  <section id="home" class="secv" aria-label="Home"></section>
   <div id="toast" role="status"></div>
 </div>
 <script>
@@ -3293,7 +3579,7 @@ function drawView() {
   const ov = fxu.glow ? -fxu.glow : S.touchOv ? pulse : S.paintOv ? 0.45 : (S.overlay && showOverlayNow()) || S.flash ? 1 : 0, ovCol = S.touchOv ? [1, 0.97, 0.9] : S.paintOv ? (S.paint.mode === 'light' ? [1, 0.82, 0.5] : [0.4, 0.55, 1]) : null;
   const bk = fxu.breath || 1, rb = bk === 1 ? r : [r[0] - r[2] * (bk - 1) / 2, r[1] - r[3] * (bk - 1) / 2, r[2] * bk, r[3] * bk];
   const ovMode = !ovCol && ov > 0 && S.overlay ? ({ bw: 1, edge: 2 })[S.ovMode] || 0 : 0;
-  const vo = { split, clip: S.clip === true ? 3 : S.clip || 0, overlay: ov, ovCol, ovMode, ovT: ovMode === 2 ? Math.round(performance.now() / 50) % 1000 / 20 : 0, proof: S.proof, nearest: z / pz > 2.5, minify: z / pz < 0.6, bg: appEl.dataset.theme === 'light' ? 0.42 : 0.062,
+  const vo = { split, clip: S.clip === true ? 3 : S.clip || 0, overlay: ov, ovCol, ovMode, ovT: ovMode === 2 ? Math.round(performance.now() / 50) % 1000 / 20 : 0, proof: S.proof, nearest: z / pz > 2.5, minify: z / pz < 0.6, bg: appEl.dataset.theme === 'light' ? 0.912 : 0.045,
     mixB: S.scrub && S.scrub.b !== S.scrub.a ? S.scrub.t : 0, pipeB, wipe: wipeUniform(), devIn: fxu.devIn, shim: fxu.shim };
   // the GPU view pass is skipped when nothing it draws has changed (a tool switch or a panel change does not need it)
   const vr4 = [rb[0] / vw, rb[1] / vh, rb[2] / vw, rb[3] / vh], vkey = JSON.stringify([vr4, glc.width, glc.height, viewGen, Object.assign({}, vo, { pipeB: 0 })]);
@@ -4925,7 +5211,7 @@ function nudgeDone() { store.set('nudged', true); }
 function lookName(name, sub) { const n = $('#lookname'); if (!name) { n.classList.remove('show'); return; } n.querySelector('b').textContent = name; n.querySelector('span').textContent = sub || ''; n.classList.add('show'); }
 
 // ---- Simple tools -------------------------------------------------------------------------------
-const STOOLS = [['looks', 'Looks', 'looks'], ['light', 'Light', 'sun'], ['color', 'Colour', 'drop2'], ['fx', 'Effects', 'fx'], ['crop', 'Crop', 'crop'], ['frame', 'Frame', 'frame']];
+const STOOLS = [['looks', 'Filters', 'looks'], ['light', 'Light', 'sun'], ['color', 'Colour', 'drop2'], ['fx', 'Effects', 'fx'], ['crop', 'Crop', 'crop'], ['frame', 'Frame', 'frame']];
 const SCTL = {
   light: [['exposure', 'sun'], ['contrast', 'contrast'], ['highlights', 'hi'], ['shadows', 'lo'], ['whites', 'whites'], ['blacks', 'blacks']],
   color: [['temp', 'temp'], ['tint', 'tint'], ['vibrance', 'vib'], ['saturation', 'sat']],
@@ -5041,13 +5327,13 @@ function buildCropPane(host) {
 function setMode(m, quiet) {
   if (m !== 'simple' && m !== 'pro') m = 'pro';
   const prev = appEl.dataset.mode; appEl.dataset.mode = m; store.set('mode', m);
-  $('#b-mode').textContent = m === 'simple' ? 'Pro' : 'Simple'; $('#b-mode').setAttribute('aria-label', m === 'simple' ? 'Switch to Pro' : 'Switch to Simple');
+  $('#b-mode').textContent = m === 'simple' ? 'All tools' : 'Simple'; $('#b-mode').setAttribute('aria-label', m === 'simple' ? 'Show all tools' : 'Show the simple tools');
   $('#mode-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   if (m === 'simple') { if (S.splitOn) setSplit(false); applySToolMode(); }
   else if (S.tool === 'frame' || (prev === 'simple' && (S.tool === 'target' || S.tool === 'paint'))) setTool('view', true);
   buildToolbar2(); layout(); syncCta(); S.zoom = null; S.pan = [0, 0]; syncFolders();
   requestAnimationFrame(() => { layoutStrip(); document.querySelectorAll('#simple .dialw').forEach(d => d.draw()); invalidate(0); });
-  if (!quiet && prev && prev !== m) toast(m === 'simple' ? 'Simple: looks, a dial and five tools' : 'Pro: the full develop panel. Same edit.', 1800);
+  if (!quiet && prev && prev !== m) toast(m === 'simple' ? 'Simple: filters, a dial and five tools' : 'All tools: every slider and panel. Same edit.', 1800);
 }
 // ---- the invitation: open your own photos, or try one of ours ---------------------------------------
 function showInvite() { // the first screen: your own photos first; three sample photographs to try; one of them cycling through looks at rest
@@ -9015,9 +9301,19 @@ function openMenu() {
   it('link', 'Share the recipe', openShare); if (!ph) it('keys', 'Keyboard shortcuts', openKeys); it('info', 'About', openAbout);
   appEl.appendChild(m);
 }
-function setTheme(t) { appEl.dataset.theme = t === 'light' ? 'light' : 'dark'; store.set('theme', appEl.dataset.theme); const b = $('#b-theme'); if (b) b.classList.toggle('on', t === 'light'); document.querySelectorAll('#simple .dialw').forEach(d => d.draw && d.draw()); schedule(); }
+// light unless the person chose dark; one key for every page (Home, Photo, Video), and the frames are told
+function setTheme(t) {
+  t = t === 'dark' ? 'dark' : 'light'; const was = appEl.dataset.theme;
+  appEl.dataset.theme = t; document.documentElement.dataset.theme = t; lsSet(THEME_KEY, t);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', t === 'light' ? '#ffffff' : '#171a20');
+  const b = $('#b-theme'); if (b) { b.innerHTML = `<svg class="hi" aria-hidden="true"><use href="#h-${t === 'light' ? 'moon' : 'sun'}"/></svg>`; b.setAttribute('aria-label', t === 'light' ? 'Use the dark theme' : 'Use the light theme'); b.dataset.tip = t === 'light' ? 'Dark theme' : 'Light theme'; }
+  for (const k in FRAMES) { const f = frameOf(k); if (f && f.getAttribute('src')) toFrame(k, { type: 'chal-theme', theme: t }); }
+  if (homeBuilt) syncHomeTheme();
+  document.querySelectorAll('#simple .dialw').forEach(d => d.draw && d.draw()); if (was && was !== t) schedule();
+}
+addEventListener('storage', e => { if (e.key === THEME_KEY && e.newValue && e.newValue !== appEl.dataset.theme) setTheme(e.newValue); });
 function boot() {
-  setTheme(store.get('theme', 'dark'));
+  setTheme(lsGet(THEME_KEY) === 'dark' ? 'dark' : 'light');
   buildLeft(); buildDevelop(); buildMasks(); buildGeo(); buildFrameSection(); buildTabs(); buildSimple(); wire();
   setMode(store.get('mode', isPhone() ? 'simple' : 'pro'), true);
   if (!GL) { document.querySelectorAll('[data-gl]').forEach(e => { e.hidden = true; }); appEl.querySelectorAll('#g-tools [data-tool="brush"],#g-tools [data-tool="linear"],#g-tools [data-tool="radial"],#b-clip,#b-one').forEach(b => { b.hidden = true; }); }
@@ -9036,8 +9332,13 @@ function boot() {
     return libBoot().then(n => { if (!n && !S.lib.length && !store.get('inviteOff', false) && !fromHash && S.cur && (S.cur.kind === 'sample' || S.cur.kind === 'demo')) showInvite(); }, e => { console.warn(e); });
   });
   LIB.ready = ready;
-  document.querySelectorAll('#secs button').forEach(b => { b.onclick = () => setSec(b.dataset.sec); });
-  { const hs = /^#(video|studio)$/.exec(location.hash), go = () => setSec(hs ? hs[1] : store.get('sec', 'photo'), true);   // video.js loads after this script
+  document.querySelectorAll('#secs [data-sec]').forEach(b => { b.onclick = () => setSec(b.dataset.sec); });
+  $('#secs-pro').onclick = () => proMenu(!$('#promenu'));
+  // first visit: Home; after that the section you were in. A link can name one: #home, #photo (or #easy, #photo-easy),
+  // #video (or #studio), #pro-photo, #film-looks; a shared recipe (#r..., #p-...) opens the pro Photo editor
+  { const H = location.hash.replace(/^#/, ''), HASH = { home: 'home', easy: 'easy', 'photo-easy': 'easy', photo: 'easy', studio: 'studio', video: 'studio', 'pro-photo': 'photo', grade: 'photo', 'film-looks': 'video', looks: 'video' };
+    const saved = lsGet(SEC_KEY), first = HASH[H] || (/^(r[0-9u]-|p-)/.test(H) ? 'photo' : SECS.includes(saved) ? saved : 'home');
+    const go = () => setSec(first, true);   // video.js loads after this script
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go(); }
   if (!GL) toast('This browser has no WebGL2: running the reduced canvas pipeline', 4200);
   // capabilities arrive later, or never; the page is complete without them
@@ -9048,17 +9349,214 @@ function boot() {
   }
 }
 // ---- sections ---------------------------------------------------------------------------------------------------
+// home: the task cards; easy: the easy photo editor (quick.html in a frame); studio: the video editor (studio.html in
+// a frame); photo: this pro photo editor; video: video.js, film looks for one clip. The switcher shows
+// Home · Photo (easy) · Video (studio), and a Pro menu for the last two.
+const SECS = ['home', 'easy', 'studio', 'photo', 'video'];
+const SEC_KEY = 'chal_sec', THEME_KEY = 'chal_theme';
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// the two frames: messages wait in a queue until the page inside says it is ready
+const FRAMES = {
+  easy: { sel: '#easy iframe', src: 'quick.html?embed=1', ready: false, q: [], hello: 'chal-easy-ready' },
+  studio: { sel: '#studio iframe', src: 'studio.html?embed=1', ready: false, q: [], hello: 'chal-studio-ready' }
+};
+function frameOf(sec, load) { const F = FRAMES[sec]; if (!F) return null; const f = $(F.sel); if (f && load && !f.getAttribute('src')) f.setAttribute('src', F.src); return f; }
+function toFrame(sec, msg) {
+  const F = FRAMES[sec]; if (!F) return false; const f = frameOf(sec, true);
+  if (F.ready && f && f.contentWindow) { try { f.contentWindow.postMessage(msg, '*'); return true; } catch (e) { console.warn(e); } }
+  F.q.push(msg); return false;
+}
+addEventListener('message', e => {
+  const d = e.data; if (!d || typeof d !== 'object' || typeof d.type !== 'string' || d.type.indexOf('chal-') !== 0) return;
+  let from = null;
+  for (const k in FRAMES) { const f = $(FRAMES[k].sel); if (f && f.contentWindow && e.source === f.contentWindow) from = k; }
+  if (!from) return;                                   // only our own two frames are listened to
+  const F = FRAMES[from], win = e.source;
+  if (d.type === F.hello) {
+    F.ready = true;
+    try { win.postMessage({ type: 'chal-theme', theme: appEl.dataset.theme === 'dark' ? 'dark' : 'light' }, '*'); } catch (err) {}
+    for (const m of F.q.splice(0)) { try { win.postMessage(m, '*'); } catch (err) { console.warn(err); } }
+  } else if (d.type === 'chal-home') setSec('home');
+  else if (d.type === 'chal-open' && d.app === 'photo') setSec('easy');
+  else if (d.type === 'chal-to-video' && from === 'easy') {
+    const fs = [...(d.files || [])].filter(Boolean); if (!fs.length) return;
+    setSec('studio'); toFrame('studio', { type: 'chal-add', files: fs, tool: 'media' });
+  }
+});
 function setSec(sec, quiet) {
-  if (!['photo', 'video', 'studio'].includes(sec)) sec = 'photo';
-  const was = appEl.dataset.sec || 'photo'; if (was === sec && !quiet) return;
+  if (!SECS.includes(sec)) sec = 'home';
+  const was = appEl.dataset.sec || 'home'; if (was === sec && !quiet) return;
   appEl.dataset.sec = sec;
-  document.querySelectorAll('#secs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sec === sec)));
+  document.querySelectorAll('#secs [data-sec]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sec === sec)));
+  const pro = $('#secs-pro'); if (pro) pro.setAttribute('aria-pressed', String(sec === 'photo' || sec === 'video'));
+  proMenu(false);
   if (dlgEl && was !== sec) closeDialog();
-  if (sec === 'studio') { const f = $('#studio iframe'); if (!f.getAttribute('src')) f.setAttribute('src', 'studio.html?embed=1'); }
+  if (FRAMES[sec]) frameOf(sec, true);
   if (was === 'video' && sec !== 'video' && window.ChalVideo) ChalVideo.hide();
   if (sec === 'video') { if (window.ChalVideo) ChalVideo.show(); else toast('Video could not load in this browser'); }
   if (sec === 'photo' && was !== 'photo') { layout(); invalidate(0); }
-  store.set('sec', sec);
+  if (sec === 'home') renderHome();
+  lsSet(SEC_KEY, sec);
+}
+// the Pro menu: the two expert sections, each with one plain line
+function proMenu(open) {
+  const b = $('#secs-pro'); let m = $('#promenu');
+  if (!open) { if (m) m.remove(); if (b) b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', proAway, true); document.removeEventListener('keydown', proKey, true); return; }
+  if (m) return;
+  m = el('div'); m.id = 'promenu'; m.setAttribute('role', 'menu');
+  m.appendChild(el('div', 'pmh', 'Pro tools, for when you want more control'));
+  const it = (sec, ic, t, d) => { const x = el('button'); x.type = 'button'; x.setAttribute('role', 'menuitem'); x.dataset.go = sec; if (appEl.dataset.sec === sec) x.classList.add('on');
+    const i = el('span', 'pi'); i.innerHTML = `<svg class="hi"><use href="#h-${ic}"/></svg>`; const tx = el('span'); tx.append(el('b', null, t), el('span', null, d)); x.append(i, tx);
+    x.onclick = () => { proMenu(false); setSec(sec); }; m.appendChild(x); };
+  it('photo', 'sliders', 'Pro photo (colour grading)', 'Film colours, light curves, masks and RAW photos');
+  it('video', 'film', 'Film looks for a clip', 'Give one video a film colour style, then trim it');
+  appEl.appendChild(m);
+  const r = b.getBoundingClientRect(), w = m.offsetWidth;
+  m.style.top = Math.round(r.bottom + 8) + 'px'; m.style.left = Math.round(Math.max(12, Math.min(innerWidth - w - 12, r.right - w))) + 'px';
+  b.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', proAway, true); document.addEventListener('keydown', proKey, true);
+  const f = m.querySelector('button'); if (f) f.focus({ preventScroll: true });
+}
+function proAway(e) { const m = $('#promenu'), b = $('#secs-pro'); if (m && !m.contains(e.target) && !(b && b.contains(e.target))) proMenu(false); }
+function proKey(e) { if (e.key === 'Escape') { proMenu(false); const b = $('#secs-pro'); if (b) b.focus(); } }
+
+// ---- Home: what do you want to make today? ----------------------------------------------------------------------
+const ACCEPT = {
+  image: 'image/*,.heic,.heif',
+  video: 'video/*,.mp4,.mov,.m4v,.webm,.mkv,.3gp',
+  media: 'video/*,image/*,.mp4,.mov,.m4v,.webm,.mkv,.3gp,.heic,.heif'
+};
+// pick: [accept, multiple, what to call it]; sec: where it opens; tool/action: what that page opens first
+const TASKS = [
+  { g: 'photo', id: 'edit', t: 'Edit a photo', d: 'Filters, crop, light and colour in a few taps', ic: 'photo', c: 'blue', sec: 'easy', pick: ['image', false], hero: true },
+  { g: 'photo', id: 'text', t: 'Add text or stickers', d: 'Words, emoji and stickers on your photo', ic: 'text', c: 'violet', sec: 'easy', pick: ['image', false], tool: 'text' },
+  { g: 'photo', id: 'bg', t: 'Remove background', d: 'Cut out a person or thing in one tap', ic: 'cutout', c: 'cyan', sec: 'easy', pick: ['image', false], tool: 'bg' },
+  { g: 'photo', id: 'retouch', t: 'Smooth skin and fix spots', d: 'Soften skin and remove small spots', ic: 'skin', c: 'pink', sec: 'easy', pick: ['image', false], tool: 'retouch' },
+  { g: 'photo', id: 'collage', t: 'Make a collage', d: 'Put 2 to 6 photos together in one picture', ic: 'collage', c: 'green', sec: 'easy', pick: ['image', true], action: 'collage', min: 2, max: 6 },
+  { g: 'photo', id: 'grade', t: 'Pro colour grading', d: 'Film colours and fine control, for later', ic: 'sliders', c: 'slate', sec: 'photo', wide: true, pro: true },
+  { g: 'video', id: 'make', t: 'Make a video', d: 'Put clips and photos together, add music and text', ic: 'video', c: 'blue', sec: 'studio', pick: ['media', true], tool: 'media', hero: true },
+  { g: 'video', id: 'join', t: 'Join videos', d: 'Stick several clips together into one', ic: 'join', c: 'indigo', sec: 'studio', pick: ['video', true] },
+  { g: 'video', id: 'trim', t: 'Cut or trim a video', d: 'Cut off the start, the end or a part', ic: 'trim', c: 'pink', sec: 'studio', pick: ['video', false], tool: 'trim' },
+  { g: 'video', id: 'slides', t: 'Photos to slideshow', d: 'Your photos as a video with smooth changes', ic: 'slides', c: 'green', sec: 'studio', pick: ['image', true], tool: 'trans' },
+  { g: 'video', id: 'music', t: 'Add music', d: 'Put a song or sound under your video', ic: 'music', c: 'violet', sec: 'studio', pick: ['media', true], tool: 'audio' },
+  { g: 'video', id: 'caps', t: 'Auto captions', d: 'Words appear on screen as people talk', ic: 'caps', c: 'cyan', sec: 'studio', pick: ['video', false], tool: 'caps' },
+  { g: 'video', id: 'speed', t: 'Slow motion or speed up', d: 'Make a clip slower or faster', ic: 'speed', c: 'indigo', sec: 'studio', pick: ['video', false], tool: 'speed' },
+  { g: 'video', id: 'looks', t: 'Film looks for one clip', d: 'Give one video a film colour style', ic: 'film', c: 'slate', sec: 'video', pick: ['video', false], wide: true, pro: true },
+  { g: 'sound', id: 'mp3', t: 'Get MP3 from a video', d: 'Save just the sound of a video as music', ic: 'mp3', c: 'violet', sec: 'studio', pick: ['video', false], action: 'mp3', wide: true }
+];
+const GROUPS = [['photo', 'Photos', 'photo', 'Make your pictures look great'], ['video', 'Videos', 'video', 'Make, cut and share videos'], ['sound', 'Sound', 'music', 'Take the music out of a video']];
+const NEED = { image: 'Pick a photo', video: 'Pick a video', media: 'Pick videos or photos' };
+const hsvg = (id, cls) => `<svg class="hi${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#h-${id}"/></svg>`;
+const star = (x, y, s, c) => `<path class="${c}" d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z"/>`;
+const HOME_ART = `<svg class="hill hil" viewBox="0 0 360 178" role="img" aria-label="A photo, a film strip and a music note">
+<defs><linearGradient id="hg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient>
+<clipPath id="hcl"><rect x="188" y="36" width="92" height="80" rx="10"/></clipPath></defs>
+<circle class="s2" cx="182" cy="96" r="80"/><circle class="s8" cx="56" cy="40" r="7"/><circle class="s8" cx="326" cy="150" r="5"/><circle class="s2" cx="30" cy="104" r="4"/>
+<g transform="rotate(-9 108 108)"><rect class="sh" x="44" y="74" width="132" height="86" rx="14"/><rect class="s5" x="40" y="66" width="132" height="86" rx="14"/>
+${[52, 70, 88, 106, 124, 142, 160].map(x => `<rect class="w" opacity=".5" x="${x - 4}" y="71" width="9" height="6" rx="2"/><rect class="w" opacity=".5" x="${x - 4}" y="141" width="9" height="6" rx="2"/>`).join('')}
+<rect x="52" y="81" width="108" height="56" rx="8" fill="url(#hg1)"/><path class="w" d="M98 96v26l21-13z"/></g>
+<g transform="rotate(8 236 90)"><rect class="sh" x="183" y="34" width="112" height="126" rx="16"/><rect class="s1" x="178" y="26" width="112" height="126" rx="16"/>
+<g clip-path="url(#hcl)"><rect class="s2" x="188" y="36" width="92" height="80"/><circle class="s6" cx="258" cy="57" r="9"/>
+<path class="s4" d="M188 116 220 72l28 32 13-12 19 18v6z"/><path class="s3" d="M188 116 210 90l22 26z"/><path class="s3" opacity=".75" d="M224 116 252 96l28 20z"/></g>
+<rect class="s2" x="188" y="126" width="56" height="7" rx="3.5"/><rect class="s8" x="188" y="138" width="34" height="6" rx="3"/></g>
+<circle class="s7" cx="306" cy="54" r="23"/><path d="M301 64V46l13-3v16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle class="w" cx="297.5" cy="64" r="4.2"/><circle class="w" cx="310.5" cy="59" r="4.2"/>
+${star(150, 26, 9, 's3')}${star(332, 104, 7, 's3')}${star(36, 146, 6, 's7')}${star(268, 168, 5, 's4')}
+</svg>`;
+let homeBuilt = false;
+function buildHome() {
+  if (homeBuilt) return; homeBuilt = true;
+  const root = $('#home'); const w = el('div', 'hwrap');
+  const hero = el('div', 'hhero');
+  const txt = el('div', 'htext');
+  txt.innerHTML = `<div class="hbrand"><svg viewBox="0 0 512 512" aria-hidden="true"><rect x="40" y="96" width="432" height="320" rx="72" fill="#2f6bff"/><path fill="#fff" d="M216 186c0-10 11-16 19-11l104 66c8 5 8 17 0 22l-104 66c-8 5-19-1-19-11z"/></svg><span>Chal<b>chitra</b></span></div><h1>What do you want to make today?</h1><p>Tap a task below. We open the right tools for you, and you can change anything later.</p>`;
+  const th = el('button', 'htheme'); th.type = 'button'; th.id = 'h-theme'; th.onclick = () => $('#b-theme').click();
+  hero.innerHTML = HOME_ART; hero.append(txt, th);
+  const cont = el('div', 'hcont'); cont.id = 'h-cont';
+  const steps = el('div', 'hsteps'); steps.setAttribute('aria-label', 'How it works');
+  steps.innerHTML = `<div class="hhead">How it works</div><div class="hstep"><i>1</i>Pick a task</div><div class="hstep"><i>2</i>Tap the tools at the bottom</div><div class="hstep"><i>3</i>Tap Save</div>`;
+  w.append(hero, cont, steps);
+  for (const [g, name, ic, sub] of GROUPS) {
+    const sec = el('section', 'hgrp'); sec.dataset.g = g;
+    const h = el('h2'); h.innerHTML = `<span class="gi">${hsvg(ic)}</span>`; h.append(name);
+    const grid = el('div', 'hgrid');
+    for (const T of TASKS.filter(x => x.g === g)) {
+      const b = el('button', 'htask t-' + T.c + (T.hero ? ' hero' : '') + (T.wide ? ' wide' : '')); b.type = 'button'; b.dataset.task = T.id;
+      b.innerHTML = `<span class="tic">${hsvg(T.ic)}</span>`;
+      const tx = el('span', 'tx'), ti = el('b', null, T.t); if (T.pro) ti.appendChild(el('em', 'tag', 'Pro')); tx.append(ti, el('small', null, T.d)); b.appendChild(tx);
+      if (T.hero) { const n = el('span', 'need'); n.innerHTML = `Start ${hsvg('chevr')}`; b.appendChild(n); }
+      else if (T.wide) b.insertAdjacentHTML('beforeend', `<span class="go">${hsvg('chevr')}</span>`);
+      b.setAttribute('aria-label', T.t + '. ' + T.d + (T.pick ? '. ' + NEED[T.pick[0]] + ' first' : ''));
+      b.onclick = () => runTask(T);
+      grid.appendChild(b);
+    }
+    sec.append(h, el('p', null, sub), grid); w.appendChild(sec);
+  }
+  const foot = el('div', 'hfoot');
+  const set = el('button', 'hset'); set.type = 'button'; set.id = 'h-dark'; set.setAttribute('role', 'switch');
+  set.innerHTML = `<span class="hic">${hsvg('moon')}</span><span class="htx"><b>Dark mode</b><small>Easier on the eyes at night</small></span><span class="hsw"></span>`;
+  set.onclick = () => $('#b-theme').click();
+  const priv = el('div', 'hpriv'); priv.innerHTML = `${hsvg('lock')}<span>Your photos and videos stay on this phone. Nothing is uploaded.</span>`;
+  foot.append(set, priv); w.appendChild(foot);
+  root.appendChild(w); syncHomeTheme();
+}
+function syncHomeTheme() {
+  const dark = appEl.dataset.theme === 'dark';
+  const s = $('#h-dark'); if (s) { s.setAttribute('aria-checked', String(dark)); s.querySelector('.hsw').classList.toggle('on', dark); }
+  const t = $('#h-theme'); if (t) { t.innerHTML = hsvg(dark ? 'sun' : 'moon'); t.setAttribute('aria-label', dark ? 'Use the light theme' : 'Use the dark theme'); }
+}
+// one file input for every card; it is opened inside the tap, so phones allow it
+function pickFiles(kind, multiple, done) {
+  let fi = $('#h-file'); if (!fi) { fi = el('input'); fi.type = 'file'; fi.id = 'h-file'; fi.hidden = true; appEl.appendChild(fi); }
+  fi.accept = ACCEPT[kind] || ''; fi.multiple = !!multiple; fi.value = '';
+  fi.onchange = () => { const fs = [...fi.files]; fi.value = ''; if (fs.length) done(fs); };
+  fi.click();
+}
+function runTask(T) {
+  if (!T.pick) {
+    setSec(T.sec);
+    if (T.sec === 'photo' && appEl.dataset.mode !== 'simple') setMode('simple', true);
+    return;
+  }
+  pickFiles(T.pick[0], T.pick[1], fs => {
+    if (T.min && fs.length < T.min) { toast(`Pick at least ${T.min} photos for a collage`, 3200); return; }
+    if (T.max && fs.length > T.max) { fs = fs.slice(0, T.max); toast(`A collage takes up to ${T.max} photos: using the first ${T.max}`, 3200); }
+    if (T.sec === 'video') { setSec('video'); if (window.ChalVideo) ChalVideo.openVideo(fs[0]); return; }
+    const msg = { type: 'chal-add', files: fs }; if (T.tool) msg.tool = T.tool; if (T.action) msg.action = T.action;
+    setSec(T.sec); toFrame(T.sec, msg);
+  });
+}
+// a saved project to go back to: read only, and never create someone else's database by looking
+function idbPeek(name, fn) {
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    if (!window.indexedDB) return fin(null);
+    setTimeout(() => fin(null), 2500);
+    const open = () => {
+      let req; try { req = indexedDB.open(name); } catch (e) { return fin(null); }
+      req.onupgradeneeded = () => { try { req.transaction.abort(); } catch (e) {} };   // it did not exist: undo the creation
+      req.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fin(null); };
+      req.onblocked = () => fin(null);
+      req.onsuccess = () => { const db = req.result; Promise.resolve().then(() => fn(db)).then(v => { try { db.close(); } catch (e) {} fin(v); }, () => { try { db.close(); } catch (e) {} fin(null); }); };
+    };
+    if (indexedDB.databases) indexedDB.databases().then(l => { if (l.some(d => d.name === name)) open(); else fin(null); }, open); else open();
+  });
+}
+const idbReq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+function renderHome() {
+  buildHome(); syncHomeTheme();
+  const box = $('#h-cont'); const tok = (renderHome.tok = (renderHome.tok || 0) + 1);
+  Promise.all([
+    idbPeek('chalchitra', db => db.objectStoreNames.contains('proj') ? idbReq(db.transaction('proj', 'readonly').objectStore('proj').get('current')) : null),
+    idbPeek('chalchitra-photo', async db => { for (const n of [...db.objectStoreNames]) { const c = await idbReq(db.transaction(n, 'readonly').objectStore(n).count()); if (c) return c; } return 0; })
+  ]).then(([proj, photo]) => {
+    if (tok !== renderHome.tok) return;
+    box.textContent = '';
+    const row = (ic, t, s, go) => { const b = el('button', 'hrow'); b.type = 'button'; b.innerHTML = `<span class="hic">${hsvg(ic)}</span>`; const tx = el('span', 'htx'); tx.append(el('b', null, t), el('small', null, s)); b.append(tx); b.insertAdjacentHTML('beforeend', `<span class="go">${hsvg('chevr')}</span>`); b.onclick = go; box.appendChild(b); return b; };
+    const n = proj && Array.isArray(proj.clips) ? proj.clips.length : 0;
+    if (n) row('video', 'Continue your video', `${n} ${n === 1 ? 'clip' : 'clips'} · pick up where you left off`, () => setSec('studio')).id = 'h-cont-video';
+    if (photo) row('photo', 'Continue your photo', 'Your last photo edit is saved', () => setSec('easy')).id = 'h-cont-photo';
+  });
 }
 // photos a reel can use: what is open and what is in the Library, newest edits as they are
 function reelPhotos() {
@@ -9077,7 +9575,7 @@ async function renderPhoto(img, long) {
 window.CHAL = {
   Engine, ok: () => GL, DEF, RANGE, NAMES, LOOKS, FAMS, MOODS, LEAK_NAMES, newP, cloneP, effective, lookById, rangeOf, buildUniforms, buildLut, I3,
   el, icon, toast, seg, slider, sub, ibtn, openDialog, closeDialog, deliver, store, isPhone, phoneMQ, coarse, reduceMotion, APP_NAME, APP_SLUG, fmtBytes,
-  photoRecipe: () => S.cur ? cloneP(P) : null, photoName: () => S.cur ? S.cur.name : '', reelPhotos, reelThumb, renderPhoto, setSec, openLibrary,
+  photoRecipe: () => S.cur ? cloneP(P) : null, photoName: () => S.cur ? S.cur.name : '', reelPhotos, reelThumb, renderPhoto, setSec, openLibrary, toFrame, setTheme,
   photoThumbUrl: img => img.lib && (img.lib.thumb || img.lib.thumb0) ? img.lib.url || (img.lib.url = URL.createObjectURL(img.lib.thumb || img.lib.thumb0)) : null,
   get downloads() { return S.downloads; }
 };
