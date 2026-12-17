@@ -35,7 +35,7 @@ const FONTS = {
   script: { name: 'Script', w: '500', f: 'Caveat, "Segoe Script", "Brush Script MT", cursive', load: '500 20px Caveat' },
   type: { name: 'Type', w: '400', f: '"Courier Prime", "Courier New", monospace', load: '400 20px "Courier Prime"' }
 };
-const SWATCHES = ['#ffffff', '#111111', '#ff5a5f', '#ffb347', '#ffe14d', '#7be0a6', '#62c6ff', '#c79bff'];
+const SWATCHES = ['#ffffff', '#111111', '#2f6bff', '#e5484d', '#ffe14d', '#7be0a6', '#62c6ff', '#c79bff'];
 const TRANS = [['none', 'Cut'], ['fade', 'Fade'], ['dip', 'Dip'], ['slide', 'Slide'], ['zoom', 'Zoom'], ['wipe', 'Wipe']];
 const DEFP = JSON.stringify(C.newP());
 const V = {
@@ -293,7 +293,7 @@ function draw() {
   V.slow = performance.now() - t0 > 45;
   // guides that are never exported: where Instagram's buttons cover a 9:16 video, and the text you are moving
   if (V.safe && d.OW / d.OH < 0.6) {
-    const W = d.PW, H = d.PH; pcx.save(); pcx.fillStyle = 'rgba(255,90,95,.10)'; pcx.fillRect(0, 0, W, H * 0.12); pcx.fillRect(0, H * 0.8, W, H * 0.2); pcx.fillRect(W * 0.86, H * 0.12, W * 0.14, H * 0.68);
+    const W = d.PW, H = d.PH; pcx.save(); pcx.fillStyle = 'rgba(91,140,255,.12)'; pcx.fillRect(0, 0, W, H * 0.12); pcx.fillRect(0, H * 0.8, W, H * 0.2); pcx.fillRect(W * 0.86, H * 0.12, W * 0.14, H * 0.68);
     pcx.setLineDash([6, 5]); pcx.strokeStyle = 'rgba(255,255,255,.45)'; pcx.lineWidth = 1; pcx.strokeRect(0.5, H * 0.12, W * 0.86, H * 0.68); pcx.restore();
   }
   const tx = V.texts[V.tsel];
@@ -410,14 +410,12 @@ function poolEl() { if (!mediaPool) { mediaPool = el('div'); mediaPool.style.css
 const once = (o, ev, ms) => new Promise(res => { let tm = 0; const f = () => { clearTimeout(tm); o.removeEventListener(ev, f); res(true); }; o.addEventListener(ev, f); if (ms) tm = setTimeout(() => { o.removeEventListener(ev, f); res(false); }, ms); });
 function makeVideo(url) { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = url; poolEl().appendChild(v); return v; }
 let openTok = 0;
-// several videos picked at once: this section edits one clip, so hand them to the Studio, which joins them in order
-let studioUp = false; const toSend = [];
-addEventListener('message', e => { const f = document.querySelector('#studio iframe'); if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== 'chal-studio-ready') return; studioUp = true; flushStudio(); });
-function flushStudio() { const f = document.querySelector('#studio iframe'); if (!studioUp || !toSend.length || !f || !f.contentWindow) return; f.contentWindow.postMessage({ type: 'chal-add', files: toSend.splice(0) }, '*'); }
-function toStudio(fs) {
-  toSend.push(...fs); toast(`Opening ${fs.length} videos in Studio to join them`, 3000);
-  const b = document.querySelector('#secs [data-sec=studio]'); if (b) b.click();
-  flushStudio();
+// several videos picked at once: this section colours one clip, so hand them to Video (the Studio), which joins them
+// in order. The shell (index.html) owns the frame and holds the files until the Studio says it is ready.
+function toStudio(fs, tool) {
+  if (!fs || !fs.length) return;
+  toast(`Opening ${fs.length} ${fs.length === 1 ? 'video' : 'videos'} in Video to join them`, 3000);
+  C.setSec('studio'); C.toFrame('studio', tool ? { type: 'chal-add', files: [...fs], tool } : { type: 'chal-add', files: [...fs] });
 }
 async function openVideo(f) {
   if (!f) return; if (!/^video\//.test(f.type || '') && !/\.(mp4|m4v|mov|webm|mkv|3gp|ogv)$/i.test(f.name || '')) { toast('That file is not a video'); return; }
@@ -614,7 +612,7 @@ function vs(key, extra) {
 let transient = false;
 function ns(o) { const s = C.slider(Object.assign({ commit: () => commitV(), noSync: transient }, o)); if (!transient) syncers.push(s.sync); s.sync(); return s; }
 function resetKeys(keys) { keys.forEach(k => { V.P[k] = JSON.parse(JSON.stringify(C.DEF[k])); }); gradeChanged(); syncAll(); commitV(); }
-const TABS = [['looks', 'Looks'], ['adjust', 'Adjust'], ['fx', 'Effects'], ['frame', 'Frame'], ['speed', 'Speed'], ['text', 'Text'], ['music', 'Music']];
+const TABS = [['looks', 'Filters'], ['adjust', 'Adjust'], ['fx', 'Effects'], ['frame', 'Frame'], ['speed', 'Speed'], ['text', 'Text'], ['music', 'Music']];
 
 // ---- speed parts and freeze frames ----------------------------------------------------------------------------------------
 function timelineChanged(t) { tlKey = ''; clampTexts(); renderTimeline(); seekTo(t == null ? V.t : t); syncAll(); schedule(); }
@@ -965,7 +963,7 @@ function openExport() {
   pause();
   const mime = pickMime(); const o = { dest: store.get('v.dest', 'reel'), q: store.get('v.q', 1080) };
   const b = el('div'), msg = el('span', 'msg');
-  if (mime === null) { b.appendChild(el('p', null, 'This browser cannot record video. Use Chrome, Edge, Firefox or Safari.')); C.openDialog('Export video', b); return; }
+  if (mime === null) { b.appendChild(el('p', null, 'This browser cannot record video. Use Chrome, Edge, Firefox or Safari.')); C.openDialog('Save video', b); return; }
   const tg = el('div', 'etargets'); b.appendChild(tg);
   DESTS.forEach(d => { const t = el('button', 'etg ' + d.cls); t.type = 'button'; t.id = 'v-dest-' + d.id; t.append(el('i', 'shape'), el('b', null, d.name), el('span', 'num', d.sub || (FORMATS.find(f => f[0] === V.fmt) || [0, ''])[1])); t.onclick = () => { o.dest = d.id; store.set('v.dest', d.id); upd(); }; tg.appendChild(t); });
   b.appendChild(frow('Quality', seg([[1080, '1080p'], [720, '720p · smaller file']], () => o.q, v => { o.q = v; store.set('v.q', v); upd(); })));
@@ -986,7 +984,7 @@ function openExport() {
     note.textContent = n.join(' ');
   }
   upd();
-  const ft = el('div', 'ft'), cancel = el('button', 'btn ln', 'Cancel'), go = el('button', 'btn pri big', 'Export'); cancel.type = go.type = 'button'; go.id = 'v-export-go'; cancel.hidden = true;
+  const ft = el('div', 'ft'), cancel = el('button', 'btn ln', 'Cancel'), go = el('button', 'btn pri big', 'Save'); cancel.type = go.type = 'button'; go.id = 'v-export-go'; cancel.hidden = true;
   ft.append(msg, cancel, go);
   go.onclick = async () => {
     go.disabled = true; cancel.hidden = false; prog.hidden = false; out.textContent = ''; msg.textContent = 'Recording…';
@@ -1010,7 +1008,7 @@ function openExport() {
     window.__vlast = { name, type: res.type, size: res.size, w: res.w, h: res.h, dur: res.dur };
   };
   cancel.onclick = () => { if (expCancel) expCancel(); };
-  const dl = C.openDialog('Export video', b, ft); dl.querySelector('.box').classList.add('expbox');
+  const dl = C.openDialog('Save video', b, ft); dl.querySelector('.box').classList.add('expbox');
   const x = dl.querySelector('h2 .ib'); if (x) { const f = x.onclick; x.onclick = e => { if (expCancel) expCancel(); f && f(e); }; }
 }
 // play the project once in real time into a full-size canvas and record it with its sound
@@ -1062,18 +1060,18 @@ const CSS = `
 .vstage{display:flex;flex-direction:column;min-width:0;min-height:0}
 .vview{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;background:var(--bench,#111);overflow:hidden}
 #v-cv{display:block;background:#000;box-shadow:0 10px 40px rgba(0,0,0,.5);touch-action:none;cursor:pointer}
-.vtrans{flex:none;height:46px;display:flex;align-items:center;gap:10px;padding:0 var(--gutr) 0 var(--gut);background:var(--bg1);border-top:1px solid #000}
+.vtrans{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:0 var(--gutr) 0 var(--gut);background:var(--bg1);border-top:1px solid var(--ln)}
 .vtrans.off{visibility:hidden}
-#v-play{width:34px;height:34px;border-radius:50%;background:var(--t1);color:var(--bg0)}
-#v-play:hover{background:#fff}
+#v-play{width:40px;height:40px;border-radius:50%;background:var(--ac);color:#fff;box-shadow:0 4px 12px rgba(47,107,255,.3)}
+#v-play:hover{background:var(--ach,var(--ac))}
 #v-play svg.i{width:14px;height:14px}
 #v-scrub{flex:1;min-width:60px;accent-color:var(--ac)}
 #v-time{color:var(--t2);min-width:96px;text-align:right}
 .vtl{flex:none;background:var(--bg1);border-top:1px solid var(--ln);padding:10px var(--gutr) 10px var(--gut)}
-.vstrip{position:relative;height:50px;border-radius:6px;background:#000;cursor:pointer;touch-action:none;margin:0 7px}
-.vstrip canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:6px;object-fit:cover}
+.vstrip{position:relative;height:50px;border-radius:10px;background:#000;cursor:pointer;touch-action:none;margin:0 7px}
+.vstrip canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:10px;object-fit:cover}
 .vshade{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.66);pointer-events:none}
-.vshade.l{border-radius:6px 0 0 6px}.vshade.r{border-radius:0 6px 6px 0}
+.vshade.l{border-radius:10px 0 0 10px}.vshade.r{border-radius:0 10px 10px 0}
 .vsel{position:absolute;top:-2px;bottom:-2px;border-top:2px solid var(--ac);border-bottom:2px solid var(--ac);pointer-events:none}
 .vhandle{position:absolute;top:-2px;bottom:-2px;width:14px;margin-left:-7px;background:var(--ac);border-radius:4px;cursor:ew-resize;touch-action:none;z-index:2}
 .vhandle::before{content:"";position:absolute;left:5px;top:35%;bottom:35%;width:4px;border-left:1px solid rgba(0,0,0,.45);border-right:1px solid rgba(0,0,0,.45)}
@@ -1081,11 +1079,11 @@ const CSS = `
 .vph{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.5);z-index:3;border-radius:1px}
 .vmarks{position:absolute;inset:0;pointer-events:none;z-index:1}
 .vcut{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;opacity:.85}
-.vseg{position:absolute;top:0;bottom:0;display:flex;align-items:flex-start;justify-content:center;font:600 10px var(--f);color:#fff;background:rgba(255,179,71,.22);border-top:2px solid var(--ac2,#ffb347);padding-top:1px;text-shadow:0 1px 2px #000;overflow:hidden}
-.vseg.out{background:repeating-linear-gradient(135deg,rgba(0,0,0,.75) 0 6px,rgba(255,90,95,.45) 6px 9px);border-top-color:var(--ac)}
+.vseg{position:absolute;top:0;bottom:0;display:flex;align-items:flex-start;justify-content:center;font:600 10px var(--f);color:#fff;background:rgba(91,140,255,.24);border-top:2px solid var(--ac2,#5b8cff);padding-top:1px;text-shadow:0 1px 2px #000;overflow:hidden}
+.vseg.out{background:repeating-linear-gradient(135deg,rgba(0,0,0,.75) 0 6px,rgba(229,72,77,.45) 6px 9px);border-top-color:var(--dng,#e5484d)}
 .vfrz{position:absolute;bottom:-5px;width:10px;height:10px;margin-left:-5px;background:#62c6ff;transform:rotate(45deg);border:1.5px solid #000;border-radius:2px}
 .vmom{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.vmo{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--ln2);background:var(--bg2);color:var(--t3);font-size:11px;line-height:1.35}
+.vmo{display:flex;flex-direction:column;gap:3px;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--ln);background:var(--bg1);box-shadow:var(--sh1);color:var(--t3);font-size:11px;line-height:1.35}
 .vmo b{color:var(--t1);font-size:12.5px;font-weight:600}
 .vmo:hover{border-color:var(--t3)}.vmo:active{transform:scale(.98)}
 .vtlmeta{display:flex;justify-content:space-between;gap:8px;margin:7px 7px 0;color:var(--t3);font-size:11px}
@@ -1099,25 +1097,29 @@ const CSS = `
 .vtile.add:hover{color:var(--t1);border-color:var(--t2)}
 .vreelbar{position:relative;height:16px;margin-top:6px;border-radius:3px;background:var(--bg3);cursor:pointer;touch-action:none}
 .vreelbar .vph{top:-3px;bottom:-3px}
-.vside{background:var(--bg1);border-left:1px solid #000;display:flex;flex-direction:column;min-height:0;min-width:0}
+.vside{background:var(--bg1);border-left:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;min-width:0}
 .vside .tabs{overflow-x:auto;scrollbar-width:none}
 .vside .tab{flex:1 1 auto;padding:0 6px;font-size:12px}.vside .tabs::-webkit-scrollbar{display:none}
 .vpane[hidden]{display:none}
 .vempty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px var(--gutr) 20px var(--gut);overflow:auto}
 .vempty .vin{max-width:640px;width:100%}
-.vempty h2{margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--t1)}
-.vempty>div>p{margin:0 0 18px;color:var(--t2);font-size:13px;line-height:1.5}
+.vempty{background:var(--bg0)}
+.vempty .vkick{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--acs);color:var(--ac);font-size:12px;font-weight:600;margin-bottom:10px}
+.vempty h2{margin:0 0 6px;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.2;color:var(--t1)}
+.vempty>div>p{margin:0 0 18px;color:var(--t2);font-size:14.5px;line-height:1.5}
+.vtip{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:12px 14px;min-height:52px;border-radius:14px;background:var(--acs);color:var(--t1);text-align:left;font-size:13.5px;line-height:1.35}
+.vtip svg.hi{color:var(--ac);flex:none}.vtip b{color:var(--ac);font-weight:600}
 .vopts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.vopt{display:flex;flex-direction:column;gap:8px;align-items:flex-start;text-align:left;padding:18px;border-radius:14px;border:1px solid var(--ln2);background:var(--bg1);color:var(--t2);min-height:150px;line-height:1.45;transition:border-color .15s,transform .12s}
-.vopt:hover{border-color:var(--t3)}.vopt:active{transform:scale(.99)}
+.vopt{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:18px;border-radius:16px;border:1px solid var(--ln);background:var(--bg1);color:var(--t2);min-height:150px;line-height:1.45;font-size:13.5px;box-shadow:var(--sh1),var(--sh2);transition:box-shadow .15s,transform .12s}
+.vopt:active{transform:scale(.99)}
 .vopt b{font-size:16px;color:var(--t1);font-weight:600}
-.vopt svg.i{width:26px;height:26px;color:var(--ac);margin-bottom:4px}
-.vopt .go{margin-top:auto;color:var(--ac);font-weight:600}
-.vbusy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:rgba(10,10,10,.86);border:1px solid var(--ln2);padding:12px 14px;border-radius:10px;display:flex;flex-direction:column;gap:8px;min-width:220px;color:#eee}
+.vopt .vic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--acs);color:var(--ac);margin-bottom:4px}
+.vopt .go{margin-top:auto;padding-top:4px;color:var(--ac);font-weight:600;display:flex;align-items:center;gap:2px}.vopt .go svg{width:18px;height:18px}
+.vbusy{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;background:rgba(15,17,21,.88);border:1px solid rgba(255,255,255,.1);padding:14px 16px;border-radius:16px;display:flex;flex-direction:column;gap:8px;min-width:220px;color:#eee}
 .vbusy i{display:block;height:3px;background:#333;border-radius:2px;overflow:hidden}.vbusy i b{display:block;height:100%;width:0;background:var(--ac)}
 .vbusy button{align-self:flex-end}
-.vtin{width:100%;background:var(--bg0);border:1px solid var(--ln2);border-radius:6px;padding:8px;color:var(--t1);font-size:14px;resize:vertical;margin:6px 0 4px;user-select:text;-webkit-user-select:text}
-.vtin:focus{border-color:var(--ln3);outline:none}
+.vtin{width:100%;background:var(--bg1);border:1px solid var(--ln2);border-radius:12px;padding:8px;color:var(--t1);font-size:14px;resize:vertical;margin:6px 0 4px;user-select:text;-webkit-user-select:text}
+.vtin:focus{border-color:var(--ac);outline:none}
 .vted .frow{margin:4px 0}
 .vsw{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .vswb{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);flex:none}
@@ -1137,10 +1139,10 @@ const CSS = `
 @media (max-width:820px), (pointer:coarse) and (max-height:500px){
   .vmain{display:flex;flex-direction:column}
   .vstage{flex:1 1 0;min-height:180px}
-  .vside{flex:0 0 40%;border-left:0;border-top:1px solid #000}
+  .vside{flex:0 0 40%;border-left:0;border-top:1px solid var(--ln)}
   #app[data-vdrawer="max"] .vside{flex-basis:62%}
-  .vside .tabs{height:42px}.vside .tab{font-size:13px;padding:0 12px;flex:none}
-  .vtrans{height:44px;gap:8px}
+  .vside .tabs{height:48px}.vside .tab{font-size:13.5px;font-weight:600;padding:0 14px;flex:none}
+  .vtrans{height:52px;gap:8px}
   #v-time{min-width:0;font-size:11px}
   .vtl{padding:8px var(--gutr) 8px var(--gut)}
   .vstrip{height:44px}
@@ -1164,7 +1166,7 @@ function build() {
     mk('<div class="grp r vtop"><button class="ib" id="v-undo" data-tip="Undo  Ctrl Z" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button><button class="ib" id="v-redo" data-tip="Redo  Ctrl Shift Z" aria-label="Redo"><svg class="i"><use href="#i-redo"/></svg></button></div>'),
     mk('<button class="btn ln vtop" id="v-open" aria-label="Open a video"><svg class="i"><use href="#i-open"/></svg><span class="only-d">Open video</span></button>'),
     mk('<button class="btn ln vtop" id="v-photos" aria-label="Photos to video"><svg class="i"><use href="#i-grid"/></svg><span class="only-d">Photos to video</span></button>'),
-    mk('<button class="btn pri vtop" id="v-export" aria-label="Export video"><svg class="i"><use href="#i-export"/></svg><span class="only-d">Export</span></button>')
+    mk('<button class="btn pri vtop" id="v-export" aria-label="Save video"><svg class="i"><use href="#i-export"/></svg><span class="only-d">Save</span></button>')
   ];
   btns.forEach(b => top.insertBefore(b, spot ? spot.nextSibling : null)); btns.slice().reverse();
   // keep their order: undo/redo, open, photos, export, all after the spacer
@@ -1176,12 +1178,14 @@ function build() {
     <div class="vview" id="v-view">
       <canvas id="v-cv" aria-label="Video preview. Tap to play or pause; drag text to move it."></canvas>
       <div class="vempty" id="v-empty"><div class="vin">
-        <h2>Video</h2>
-        <p>Grade a clip with the same looks and film effects as your photos, trim it, and post it as a 9:16 Reel, Story or WhatsApp Status. Nothing is uploaded.</p>
+        <span class="vkick">Pro · Film looks</span>
+        <h2>Give one clip a film look</h2>
+        <p>The same filters and film effects as the pro photo editor, on a video. Trim it, then save it as a Reel, Story or WhatsApp Status. Nothing is uploaded.</p>
         <div class="vopts">
-          <button class="vopt" type="button" id="v-e-open"><svg class="i"><use href="#i-film"/></svg><b>Grade a video</b><span>Open a clip from this device. Looks, exposure, colour and film effects, with a live preview. Trim it and export.</span><span class="go">Open a video</span></button>
-          <button class="vopt" type="button" id="v-e-photos"><svg class="i"><use href="#i-grid"/></svg><b>Photos to video</b><span>Turn edited photos into a reel with transitions, a time for each photo and music. Text on top for Reels and Stories.</span><span class="go">Choose photos</span></button>
+          <button class="vopt" type="button" id="v-e-open"><span class="vic"><svg class="hi"><use href="#h-film"/></svg></span><b>Colour a video</b><span>Open one clip. Pick a filter, change light and colour, and see it live.</span><span class="go">Open a video <svg class="hi"><use href="#h-chevr"/></svg></span></button>
+          <button class="vopt" type="button" id="v-e-photos"><span class="vic"><svg class="hi"><use href="#h-slides"/></svg></span><b>Photos to video</b><span>Turn your edited photos into a short video with music and text.</span><span class="go">Choose photos <svg class="hi"><use href="#h-chevr"/></svg></span></button>
         </div>
+        <button class="vtip" type="button" id="v-e-join"><svg class="hi"><use href="#h-join"/></svg><span>Want to join clips, add music or captions? <b>Open Video</b></span></button>
       </div></div>
       <div class="vbusy" id="v-busy" hidden><span></span><i><b></b></i><button class="btn ln" type="button" hidden>Cancel</button></div>
     </div>
@@ -1206,6 +1210,7 @@ function build() {
   const ai = $('#v-audin'); ai.onchange = () => { const f = ai.files[0]; ai.value = ''; if (f) openSong(f); else if (!V.mus.buf) { V.mus.kind = 'none'; syncAll(); } };
   $('#v-open').onclick = $('#v-e-open').onclick = () => fi.click();
   $('#v-photos').onclick = $('#v-e-photos').onclick = () => pickPhotos(false);
+  $('#v-e-join').onclick = () => C.setSec('studio');
   $('#v-export').onclick = openExport;
   $('#v-undo').onclick = undo; $('#v-redo').onclick = redo; syncUndo();
   $('#v-play').onclick = togglePlay;
