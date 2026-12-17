@@ -34,6 +34,7 @@ The video editor (`studio.html`), with one simple tool strip at the bottom like 
 - **Freeze** (on the bottom bar): the video plays, stops still on the moment you pick, then plays on. Choose how long it stops (1, 2, 3 or 5 seconds, or any length up to 10 s) and a style: Still, Flash or Push in.
 - Music, voiceover and sound effects; text, stickers, filters, transitions, animation.
 - Overlay (a video or photo on top), green screen, AI background, auto captions (speech to text, on the phone).
+- **Auto captions:** pick the language spoken (English, Bengali, Hindi, Tamil, Telugu, Marathi or Urdu; it starts from the phone's language). The speech AI downloads once (about 65 MB for Quick, 135 MB for Better), then works offline. Use Better for languages other than English; Bengali and Hindi usually come out in English letters.
 - Shapes for Reels, Stories, YouTube and more; save at 480p, 720p or 1080p; get the MP3 of any video.
 - The project saves itself on the device.
 

@@ -645,8 +645,8 @@ function pCut(){const o=cutTarget();if(!o)return noSel;const pip=o.kind==='pip',
 const ASR_SRC=`import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
 env.allowLocalModels=false;let asr=null,cur='';
 self.onmessage=async e=>{const {audio,model,language}=e.data;try{
-  if(!asr||cur!==model){asr=await pipeline('automatic-speech-recognition',model,{progress_callback:p=>{if(p.status==='progress')self.postMessage({type:'load',file:p.file,progress:p.progress})}});cur=model}
-  self.postMessage({type:'run'});const o={return_timestamps:true,chunk_length_s:30,stride_length_s:5};if(language){o.language=language;o.task='transcribe'}
+  if(!asr||cur!==model){asr=await pipeline('automatic-speech-recognition',model,{dtype:{encoder_model:'fp32',decoder_model_merged:'q8'},progress_callback:p=>{if(p.status==='progress')self.postMessage({type:'load',file:p.file,progress:p.progress})}});cur=model}
+  self.postMessage({type:'run'});const o={return_timestamps:true,chunk_length_s:30,stride_length_s:5,no_repeat_ngram_size:3,repetition_penalty:1.2};if(language){o.language=language;o.task='transcribe'}
   const r=await asr(audio,o);self.postMessage({type:'done',chunks:r.chunks||[],text:r.text||''})}catch(err){self.postMessage({type:'error',message:String(err&&err.message||err)})}};`;
 let asrW=null;
 async function speechAudio(){const T=total(),sr=16000,oc=new OfflineAudioContext(1,Math.ceil(T*sr)+sr,sr),dec={};let any=false;
@@ -658,21 +658,27 @@ async function speechAudio(){const T=total(),sr=16000,oc=new OfflineAudioContext
   if(!any)return null;return(await oc.startRendering()).getChannelData(0)}
 async function autoCaptions(){if(!total()){note('Add a video with speech, or record a voiceover, first.');return}pause();showOv('Making captions… 1 of 3','Getting the sound ready');
   const audio=await speechAudio();if(!audio){note('There is no speech to listen to. Add a video with sound or record a voiceover.');return}
-  const lang=S.capLang||'auto',big=S.capQ==='base',model='Xenova/whisper-'+(big?'base':'tiny')+(lang==='english'?'.en':''),language=lang==='auto'||lang==='english'?null:lang;
+  const lang=capLang(),sz=capQ(),model='Xenova/whisper-'+sz+(lang==='english'?'.en':''),language=lang==='english'?null:lang;
   if(!asrW)try{asrW=new Worker(URL.createObjectURL(new Blob([ASR_SRC],{type:'text/javascript'})),{type:'module'})}catch(e){note('Captions need a newer Chrome.');return}
   $('#ovT').textContent='Making captions… 2 of 3';$('#ovP').textContent='Downloading the speech AI (only the first time)…';
   const res=await new Promise(r=>{asrW.onmessage=e=>{const m=e.data;if(m.type==='load'){$('#ovBar').style.width=(m.progress||0)+'%'}else if(m.type==='run'){$('#ovT').textContent='Making captions… 3 of 3';$('#ovP').textContent='Listening. This can take a minute.';$('#ovBar').style.width='100%'}else r(m)};
     asrW.onerror=e=>r({type:'error',message:e.message||'worker failed'});asrW.postMessage({audio,model,language},[audio.buffer])});
-  if(res.type==='error'){asrW.terminate();asrW=null;note('Captions could not be made: '+res.message+'. Check your internet the first time.');return}
+  if(res.type==='error'){asrW.terminate();asrW=null;const net=/fetch|network|load/i.test(res.message);note(net?'Could not download the speech AI':'Captions could not be made',net?'It downloads once, the first time. Check your internet and try again. If you opened Chalchitra inside Claude, open it in Chrome instead: the Claude viewer blocks this download.':res.message);return}
   const T=total(),caps=[];for(const ch of res.chunks){const words=String(ch.text||'').trim().split(/\s+/).filter(Boolean);if(!words.length)continue;let[s0,e0]=ch.timestamp||[0,null];s0=s0||0;e0=e0==null?Math.min(T,s0+Math.max(1.5,words.length*.4)):e0;
     const per=(e0-s0)/words.length;for(let i=0;i<words.length;i+=5){const g=words.slice(i,i+5);caps.push({text:g.join(' '),start:s0+i*per,end:s0+(i+g.length)*per})}}
-  if(!caps.length){note('No speech was found. Try another language or “Better”.');return}
+  for(let i=caps.length-1;i>0;i--)if(caps[i].text===caps[i-1].text){caps[i-1].end=caps[i].end;caps.splice(i,1)}
+  if(!caps.length){note('No speech was found',capQ()==='tiny'?'Check the language, or pick Better and try again.':'Check the language you picked.');return}
   push();S.texts=S.texts.filter(t=>!t.cap);for(const c of caps)S.texts.push({id:uid++,cap:true,text:c.text,font:'Bold',color:'#ffffff',bg:false,bgc:'#000000',stroke:true,strokeC:'#000000',d3:false,d3c:'#7a1f1f',size:70,anim:'Pop',x:.5,y:.8,start:c.start,end:Math.max(c.start+.3,c.end)});
   hideOv();S.t=0;renderAll();toast(caps.length+' captions added. Tap one under the timeline to fix a word.')}
 const CAPST={Classic:{color:'#ffffff',stroke:true,strokeC:'#000000',bg:false,size:70,font:'Bold'},Yellow:{color:'#ffd166',stroke:true,strokeC:'#000000',bg:false,size:72,font:'Bold'},Box:{color:'#ffffff',stroke:false,bg:true,bgc:'#000000',size:58,font:'Sans'},Big:{color:'#ffffff',stroke:true,strokeC:'#000000',bg:false,size:110,font:'Bold'}};
-function pCaps(){const n=S.texts.filter(t=>t.cap).length;return`<p class="hint">Listens to the speech in your videos and voiceovers and writes captions with the right timing. It runs on this phone with the Whisper AI. The first time it downloads the AI (about 40 MB, or 80 MB for Better).</p>
-  <h3>Language spoken</h3><div class="chips">${[['auto','Auto-detect'],['english','English'],['hindi','Hindi'],['bengali','Bengali']].map(([k,l])=>chip(l,'capLang',k,(S.capLang||'auto')===k)).join('')}</div>
-  <h3>Quality</h3><div class="chips">${chip('Quick','capQ','tiny',S.capQ!=='base')}${chip('Better (slower)','capQ','base',S.capQ==='base')}</div>
+/* caption language: Whisper cannot guess it here, so the person picks it (starts from the phone's language, then remembered) */
+const CAPL=[['english','English'],['bengali','বাংলা Bengali'],['hindi','हिन्दी Hindi'],['tamil','Tamil'],['telugu','Telugu'],['marathi','Marathi'],['urdu','Urdu']];
+function capLang(){if(!S.capLang){let v='';try{v=localStorage.getItem('chal_caplang')||''}catch(e){}if(!CAPL.some(c=>c[0]===v)){const n=(navigator.language||'').slice(0,2);v={bn:'bengali',hi:'hindi',ta:'tamil',te:'telugu',mr:'marathi',ur:'urdu'}[n]||'english'}S.capLang=v}return S.capLang}
+const capQ=()=>S.capQ||(capLang()==='english'?'tiny':'base');
+function pCaps(){const n=S.texts.filter(t=>t.cap).length,lang=capLang(),q=capQ(),en=lang==='english';return`<p class="hint">Listens to the speech in your videos and voiceovers and writes captions with the right timing. It runs on this phone. The first time it downloads the speech AI (about 65 MB for Quick, 135 MB for Better; use Wi-Fi), then it works offline.</p>
+  <h3>Language spoken</h3><div class="chips">${CAPL.map(([k,l])=>chip(l,'capLang',k,lang===k)).join('')}</div>
+  <h3>Quality</h3><div class="chips">${chip('Quick','capQ','tiny',q==='tiny')}${chip('Better (slower)','capQ','base',q==='base')}</div>
+  ${en?'':`<p class="hint">For ${CAPL.find(c=>c[0]===lang)[1].split(' ').pop()}, use Better. The words usually come out in English letters (for example “ami bajare jacchi”). Tap a caption to fix a word.</p>`}
   <div class="row"><span>Include songs</span><input type="checkbox" data-o="S" data-k="capMusic" ${S.capMusic?'checked':''}></div>
   <div class="chips">${B(n?'💬 Make captions again':'💬 Make captions','capGo','','pri')}</div>`+(n?`<h3>Look of your ${n} captions</h3><div class="chips">${Object.keys(CAPST).map(k=>B(k,'capStyle',k)).join('')}${chip('Top','capPos',.15)}${chip('Bottom','capPos',.8)}</div><div class="chips">${B('🗑 Delete all captions','capDel')}</div><p class="hint">Tap a caption chip under the timeline to fix a word.</p>`:'')}
 
@@ -1156,7 +1162,7 @@ const A={
   kfClear(){const o=kfTarget();push();o.kf=[]},kfDel:v=>{const o=kfTarget();push();o.kf=o.kf.filter((_,i)=>i!=v)},
   kfGo:v=>{const o=kfTarget(),k=o.kf[+v];S.t=(isClip(o)?startOf(S.clips.indexOf(o)):o.start)+k.t+.001},
   bgr:v=>{const o=cutTarget();if(!o)return;push();o.bgr=v;if(v!=='none')needSeg(true);if(v==='photo'&&!o.bgrEl)bgrIn.click()},bgrPick:()=>bgrIn.click(),
-  capGo:()=>autoCaptions(),capLang:v=>{S.capLang=v},capQ:v=>{S.capQ=v},
+  capGo:()=>autoCaptions(),capLang:v=>{S.capLang=v;S.capQ=null;try{localStorage.setItem('chal_caplang',v)}catch(e){}},capQ:v=>{S.capQ=v},
   capStyle:v=>{push();S.texts.forEach(t=>{if(t.cap)Object.assign(t,CAPST[v])})},capPos:v=>{push();S.texts.forEach(t=>{if(t.cap){t.y=+v;t.x=.5}})},
   capDel(){push();S.texts=S.texts.filter(t=>!t.cap);if(S.selText&&S.selText.cap)S.selText=null},
   layUp(){const i=S.texts.indexOf(S.selText);if(i>-1&&i<S.texts.length-1){push();[S.texts[i],S.texts[i+1]]=[S.texts[i+1],S.texts[i]]}},
