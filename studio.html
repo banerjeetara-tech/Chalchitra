@@ -199,16 +199,19 @@ function levels(){if(!ana)return null;ana.getByteFrequencyData(anaBuf);return an
 /* ---------- media import ---------- */
 function mk(o){return Object.assign({id:uid++,start:0,speed:1,vol:1,fit:'cover',filter:'Original',bri:100,con:100,sat:100,motion:o.kind==='image'?'Zoom in':'None',tr:'Fade',rot:0,flip:false,flipV:false,zoom:1,px:0,py:0,fx:'None',...ADJ0},o)}
 function thumbOf(src,w,h){const c=document.createElement('canvas');c.width=c.height=120;const x=c.getContext('2d'),s=Math.max(120/w,120/h);x.drawImage(src,(120-w*s)/2,(120-h*s)/2,w*s,h*s);return c.toDataURL('image/jpeg',.7)}
-function loadVideo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.onloadedmetadata=()=>res(v);v.onerror=rej;v.src=url;pool.append(v);v.load()})}
+function loadVideo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=true;v.preload='auto';const to=setTimeout(()=>{v.remove();rej(new Error('timeout'))},20000);v.onloadedmetadata=()=>{clearTimeout(to);v.muted=false;res(v)};v.onerror=()=>{clearTimeout(to);v.remove();rej(new Error('cannot play'))};v.src=url;pool.append(v);v.load()})}
 async function loadImage(url){const img=new Image();img.src=url;await img.decode();return img}
 function vthumb(v){return new Promise(r=>{let done=false;const f=()=>{if(done)return;done=true;v.onseeked=null;try{r(thumbOf(v,v.videoWidth,v.videoHeight))}catch(e){r('')}};v.onseeked=f;setTimeout(f,3000);v.currentTime=Math.min(.5,(v.duration||1)/2)})}
-async function addFiles(list){if(!list.length)return;push();showOv('Adding media…','');let n=0;
+const IMGX=/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
+async function addFiles(list){if(!list.length)return;push();showOv(list.length>1?`Adding ${list.length} files…`:'Adding media…','');let n=0;const bad=[];
   for(const f of list){const url=URL.createObjectURL(f),fid=newFid();try{
-    if(f.type.startsWith('image')){const img=await loadImage(url);S.clips.push(mk({kind:'image',el:img,fid,name:f.name,dur:15,end:3,thumb:thumbOf(img,img.naturalWidth,img.naturalHeight)}))}
+    if((f.type||'').startsWith('image')||(!f.type&&IMGX.test(f.name||''))){const img=await loadImage(url);S.clips.push(mk({kind:'image',el:img,fid,name:f.name,dur:15,end:3,thumb:thumbOf(img,img.naturalWidth,img.naturalHeight)}))}
     else{const v=await loadVideo(url);const d=isFinite(v.duration)?v.duration:10;const th=await vthumb(v);S.clips.push(mk({kind:'video',el:v,fid,name:f.name,dur:d,end:d,thumb:th}))}
     DB.put('files',fid,f).catch(()=>{});
-  }catch(e){}$('#ovBar').style.width=(++n/list.length*100)+'%'}
-  hideOv();if(!S.sel)S.sel=S.clips[0]||null;renderAll()}
+  }catch(e){bad.push(f.name||'file');URL.revokeObjectURL(url)}$('#ovBar').style.width=(++n/list.length*100)+'%'}
+  hideOv();if(!S.sel)S.sel=S.clips[0]||null;renderAll();
+  if(bad.length)note(`${bad.length} of ${list.length} file(s) could not be added: ${bad.join(', ')}. This phone's browser cannot open them; MP4 videos and JPG or PNG photos work best.`);
+  else if(list.length>1)toast(`✅ ${list.length} files added one after another`)}
 async function makeAudio(blob,name,kind){const fid=newFid();DB.put('files',fid,blob).catch(()=>{});const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(blob);pool.append(a);await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r;setTimeout(r,4000)});return{id:uid++,fid,el:a,name,kind,vol:kind==='voice'?1:.7,at:0,off:0,dur:isFinite(a.duration)?a.duration:0,loop:kind==='music',fadeOut:kind==='music',fadeIn:false,duck:kind==='music',fx:'None'}}
 /* extract the sound of a clip into its own track so it can be edited like music */
 async function extractAudio(){const c=S.sel;if(!c||c.kind!=='video')return;const blob=await DB.get('files',c.fid);if(!blob){note('Original file not found');return}push();
@@ -1057,8 +1060,12 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const p=cpos(e);drag.t.x=c
 cv.addEventListener('pointerup',e=>{const p=cpos(e);if(drag)autosave();else if(downAt&&Math.hypot(p.x-downAt.x,p.y-downAt.y)<W*.02)S.playing?pause():play();drag=null;downAt=null});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();S.playing?pause():play()}});
 
+let booted=false;const handed=[];
+async function bootDone(inbox){await addInbox(inbox).catch(()=>{});booted=true;if(handed.length)await addFiles(handed.splice(0))}
+addEventListener('message',e=>{const d=e.data;if(e.source!==parent||!d||d.type!=='chal-add'||!d.files||!d.files.length)return;const fs=[...d.files];if(booted)addFiles(fs);else handed.push(...fs)});
 setSize();renderAll();
-(async()=>{const inbox=await readInbox().catch(()=>[]);try{const p=await DB.get('proj','current');if(p&&p.clips&&p.clips.length){showOv('Continue your last project?',`${p.clips.length} clip(s) saved on this phone.`,false);$('#ovA').append(btn('Continue',async()=>{await loadProject(p);addInbox(inbox)},'btn pri'),btn('Start new',async()=>{hideOv();await newProject();addInbox(inbox)}));return}}catch(e){}addInbox(inbox)})();
+(async()=>{const inbox=await readInbox().catch(()=>[]);try{const p=await DB.get('proj','current');if(p&&p.clips&&p.clips.length){showOv('Continue your last project?',`${p.clips.length} clip(s) saved on this phone.`+(handed.length?' Your new videos will be added after this.':''),false);$('#ovA').append(btn('Continue',async()=>{await loadProject(p);bootDone(inbox)},'btn pri'),btn('Start new',async()=>{hideOv();await newProject();bootDone(inbox)}));return}}catch(e){}bootDone(inbox)})();
+if(parent!==window)try{parent.postMessage({type:'chal-studio-ready'},'*')}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')readInbox().then(addInbox)});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

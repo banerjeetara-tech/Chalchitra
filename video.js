@@ -410,6 +410,15 @@ function poolEl() { if (!mediaPool) { mediaPool = el('div'); mediaPool.style.css
 const once = (o, ev, ms) => new Promise(res => { let tm = 0; const f = () => { clearTimeout(tm); o.removeEventListener(ev, f); res(true); }; o.addEventListener(ev, f); if (ms) tm = setTimeout(() => { o.removeEventListener(ev, f); res(false); }, ms); });
 function makeVideo(url) { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = url; poolEl().appendChild(v); return v; }
 let openTok = 0;
+// several videos picked at once: this section edits one clip, so hand them to the Studio, which joins them in order
+let studioUp = false; const toSend = [];
+addEventListener('message', e => { const f = document.querySelector('#studio iframe'); if (!f || e.source !== f.contentWindow || !e.data || e.data.type !== 'chal-studio-ready') return; studioUp = true; flushStudio(); });
+function flushStudio() { const f = document.querySelector('#studio iframe'); if (!studioUp || !toSend.length || !f || !f.contentWindow) return; f.contentWindow.postMessage({ type: 'chal-add', files: toSend.splice(0) }, '*'); }
+function toStudio(fs) {
+  toSend.push(...fs); toast(`Opening ${fs.length} videos in Studio to join them`, 3000);
+  const b = document.querySelector('#secs [data-sec=studio]'); if (b) b.click();
+  flushStudio();
+}
 async function openVideo(f) {
   if (!f) return; if (!/^video\//.test(f.type || '') && !/\.(mp4|m4v|mov|webm|mkv|3gp|ogv)$/i.test(f.name || '')) { toast('That file is not a video'); return; }
   pause(); const tok = ++openTok; busy('Opening ' + (f.name || 'video'));
@@ -1189,11 +1198,11 @@ function build() {
     <div class="scroll" id="v-panel"></div>
   </aside>
 </div>
-<input type="file" id="v-file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.3gp" hidden>
+<input type="file" id="v-file" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv,.3gp" multiple hidden>
 <input type="file" id="v-audin" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" hidden>`;
   pcv = $('#v-cv'); pcx = pcv.getContext('2d');
   buildPanels(); wirePreview(); setPlayIcon();
-  const fi = $('#v-file'); fi.onchange = () => { const f = fi.files[0]; fi.value = ''; if (f) openVideo(f); };
+  const fi = $('#v-file'); fi.onchange = () => { const fs = [...fi.files]; fi.value = ''; if (fs.length > 1) toStudio(fs); else if (fs[0]) openVideo(fs[0]); };
   const ai = $('#v-audin'); ai.onchange = () => { const f = ai.files[0]; ai.value = ''; if (f) openSong(f); else if (!V.mus.buf) { V.mus.kind = 'none'; syncAll(); } };
   $('#v-open').onclick = $('#v-e-open').onclick = () => fi.click();
   $('#v-photos').onclick = $('#v-e-photos').onclick = () => pickPhotos(false);
