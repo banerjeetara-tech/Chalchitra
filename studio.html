@@ -495,6 +495,10 @@ function exportDone(){if(wake){wake.release().catch(()=>{});wake=null}if(S.cance
 function showResult(blob,ext,info){const type=blob.type,url=URL.createObjectURL(blob),name=`chalchitra-${Date.now()}.${ext}`;showOv(ext==='mp3'||ext==='wav'?'Your audio is ready':ext==='jpg'?'Your photo is ready':'Your video is ready','',false);
   $('#ovP').textContent=`${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()} · ${info}`;
   const A=$('#ovA');A.innerHTML='';const dl=document.createElement('a');dl.href=url;dl.download=name;dl.className='btn pri';dl.innerHTML=ic('save')+'Save to phone';A.append(dl);
+  /* inside the Claude artifact viewer a plain download link is blocked: save through its downloads permission instead */
+  if(window.claude&&window.claude.use&&window.parent!==window)dl.onclick=async e=>{e.preventDefault();let D=null;try{D=await window.claude.use('downloads')}catch(x){}
+    if(!D){note('Saving is not available here','Open Chalchitra in Chrome to save your '+(ext==='mp3'?'audio':ext==='jpg'?'photo':'video')+'.');return}
+    try{await D.save({filename:name,data:blob});toast('Saved to your downloads')}catch(er){const c=er&&er.code;if(c==='declined')return;if(c==='rate_limited'){toast('Please wait a moment, then tap Save again');return}note('Could not save here',c==='host_unavailable'?'This app cannot save files. Open Chalchitra in a browser to save.':'Open Chalchitra in Chrome to save your file.')}};
   try{const file=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[file]}))A.append(btn('Share',()=>navigator.share({files:[file]}).catch(()=>{})))}catch(e){}
   A.append(btn('Close',hideOv))}
 
