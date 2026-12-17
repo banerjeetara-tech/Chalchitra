@@ -38,6 +38,19 @@ input[type=range]{flex:1;accent-color:var(--ac);min-width:0}
 .tchip{flex:none;font-size:11px;background:#3a2f55;border-radius:6px;padding:2px 8px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .tchip.sel{outline:2px solid var(--ac2)}
 .tchip.au{background:#1f4a3d}
+#layers{max-height:32vh;overflow:auto;background:#0b0d11;border-top:1px solid var(--ln);position:relative;scrollbar-width:thin}
+#layers .lw{position:relative;min-height:100%}
+.lhd2{position:sticky;left:0;display:flex;gap:6px;align-items:center;padding:4px 8px;font-size:11px;color:var(--mu);z-index:5;width:max-content}
+.lruler{position:relative;height:18px;border-bottom:1px solid #1b1f28;cursor:pointer}
+.lruler b{position:absolute;top:2px;font-size:9px;font-weight:400;color:var(--mu);transform:translateX(-50%)}
+.lr{position:relative;height:32px;border-bottom:1px solid #1b1f28}
+.lr .lnm{position:sticky;left:0;z-index:3;display:inline-flex;align-items:center;height:31px;width:58px;padding:0 6px;font-size:10.5px;color:var(--mu);background:#0b0d11e6}
+.lit{position:absolute;top:4px;height:24px;border-radius:6px;font-size:11px;line-height:24px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;touch-action:none;box-sizing:border-box;min-width:14px}
+.lit.video{background:#2b5aa8}.lit.image{background:#2f6b45}.lit.gen{background:#6a3fa0}.lit.text{background:#8a5426}.lit.pip{background:#1f6f80}.lit.char{background:#86305f}.lit.music{background:#1f4a3d}.lit.voice{background:#6a4a1f}
+.lit.sel{outline:2px solid var(--ac2);outline-offset:-2px}
+.lit .h{position:absolute;top:0;bottom:0;width:12px;background:#ffffff40}.lit .h.l{left:0;border-radius:6px 0 0 6px}.lit .h.r{right:0;border-radius:0 6px 6px 0}
+.lit .kd{position:absolute;top:9px;width:7px;height:7px;background:#ffd166;transform:rotate(45deg);margin-left:-3px;pointer-events:none}
+#lph{position:absolute;top:0;bottom:0;width:2px;background:var(--ac);z-index:4;pointer-events:none}
 #panel{height:34vh;max-height:320px;overflow-y:auto;background:var(--pn);border-top:1px solid var(--ln);padding:10px 12px 12px}
 #panel.closed{display:none}
 .phd{display:flex;align-items:center;gap:8px;margin:0 0 4px;position:sticky;top:-10px;background:var(--pn);padding:4px 0;z-index:1}
@@ -82,9 +95,10 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
 <body>
 <header><h1>🎬 Chal<b>chitra</b></h1><button class="btn sm" id="undoB">↶ Undo</button><button class="btn sm" id="redoB" aria-label="Redo">↷</button><button class="btn sm pri" id="expB">Export</button></header>
 <div id="stage"><canvas id="cv"></canvas></div>
-<div id="ctrl"><button id="playb">▶</button><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"><span id="time">0:00.0 / 0:00.0</span></div>
+<div id="ctrl"><button id="playb">▶</button><input type="range" id="scrub" min="0" max="0" step="0.01" value="0"><span id="time">0:00.0 / 0:00.0</span><button class="btn sm" id="layB" aria-pressed="false">☰ Layers</button></div>
 <div id="tl"></div>
 <div id="txtrow"></div>
+<div id="layers" hidden></div>
 <div id="panel"></div>
 <nav id="tabs"></nav>
 <div id="ov"><div class="box"><h2 id="ovT"></h2><div class="bar" id="ovB"><i id="ovBar"></i></div><p id="ovP" class="hint"></p><div id="ovA" style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap"></div></div></div>
@@ -93,10 +107,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
 <input type="file" id="pipIn" accept="video/*,image/*" hidden>
 <input type="file" id="colIn" accept="image/*" multiple hidden>
 <input type="file" id="v2mIn" accept="video/*,audio/*" hidden>
+<input type="file" id="bgrIn" accept="image/*" hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="sh1"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -.4 0 -.4 2.6 -.4 0 -.4 0"/></filter><filter id="sh2"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -.8 0 -.8 4.2 -.8 0 -.8 0"/></filter><filter id="sh3"><feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -1.2 0 -1.2 5.8 -1.2 0 -1.2 0"/></filter></svg>
 <script>
 const $=s=>document.querySelector(s);
-const cv=$('#cv'),cx=cv.getContext('2d'),tl=$('#tl'),panel=$('#panel'),tabs=$('#tabs'),playb=$('#playb'),scrub=$('#scrub'),fileIn=$('#fileIn'),audIn=$('#audIn');
+let cv=$('#cv'),cx=cv.getContext('2d'),tl=$('#tl'),panel=$('#panel'),tabs=$('#tabs'),playb=$('#playb'),scrub=$('#scrub'),fileIn=$('#fileIn'),audIn=$('#audIn');
 const pool=document.createElement('div');pool.style.cssText='position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';document.body.append(pool);
 const RATIOS={'9:16':[1080,1920],'1:1':[1080,1080],'4:5':[1080,1350],'3:4':[1080,1440],'16:9':[1920,1080],'4:3':[1440,1080]};
 const FILTERS={Original:'',Vivid:'saturate(1.5) contrast(1.1)',Warm:'sepia(.35) saturate(1.3) hue-rotate(-10deg)',Cool:'hue-rotate(18deg) saturate(1.1) brightness(1.05)',Mono:'grayscale(1)',Noir:'grayscale(1) contrast(1.6) brightness(.9)',Sepia:'sepia(.85)',Faded:'contrast(.85) brightness(1.1) saturate(.75)',Pop:'contrast(1.3) saturate(1.8)',Dream:'brightness(1.12) saturate(1.3) blur(1px)',Retro:'sepia(.4) contrast(1.2) saturate(.9) hue-rotate(-15deg)',Night:'brightness(.8) contrast(1.2) hue-rotate(200deg) saturate(.7)'};
@@ -131,14 +146,14 @@ const DB={db:null,open(){if(this.db)return Promise.resolve(this.db);return new P
   put(st,k,v){return this.tx(st,'readwrite',s=>s.put(v,k))},get(st,k){return this.tx(st,'readonly',s=>s.get(k))},clear(st){return this.tx(st,'readwrite',s=>s.clear())}};
 let saveT=0;
 function autosave(){clearTimeout(saveT);saveT=setTimeout(saveNow,1200)}
-function saveNow(){if(S.exporting)return;const p={clips:S.clips.map(({el,...r})=>r),texts:S.texts.map(({_box,_img,el,...r})=>r),audios:S.audios.map(({el,...r})=>r),ratio:S.ratio,q:S.q,bg:S.bg,bgMode:S.bgMode,fade:S.fade,mix:S.mix,viz:S.viz,vizC:S.vizC};DB.put('proj','current',p).catch(()=>{})}
+function saveNow(){if(S.exporting)return;const p={clips:S.clips.map(({el,bgrEl,...r})=>r),texts:S.texts.map(({_box,_img,el,...r})=>r),audios:S.audios.map(({el,...r})=>r),ratio:S.ratio,q:S.q,bg:S.bg,bgMode:S.bgMode,fade:S.fade,mix:S.mix,viz:S.viz,vizC:S.vizC};DB.put('proj','current',p).catch(()=>{})}
 async function loadProject(p){showOv('Opening project…','');const cache={};
   const getEl=async(fid,kind)=>{const ck=kind+fid;if(cache[ck])return cache[ck];const blob=await DB.get('files',fid);if(!blob)throw 0;const url=URL.createObjectURL(blob);let el;
     if(kind==='video')el=await loadVideo(url);else if(kind==='image')el=await loadImage(url);else{el=new Audio();el.preload='auto';el.src=url;pool.append(el)}return cache[ck]=el};
-  S.clips=[];for(const c of p.clips||[]){try{S.clips.push(c.kind==='gen'?{...c,el:null}:{...c,el:await getEl(c.fid,c.kind)})}catch(e){}}
+  S.clips=[];for(const c of p.clips||[]){try{const n=c.kind==='gen'?{...c,el:null}:{...c,el:await getEl(c.fid,c.kind)};if(c.bgrFid)try{n.bgrEl=await getEl(c.bgrFid,'image')}catch(e){}S.clips.push(n)}catch(e){}}
   S.audios=[];for(const a of p.audios||[]){try{const el=await getEl(a.fid,'audio');el.loop=a.loop;S.audios.push({...a,el})}catch(e){}}
   S.texts=[];for(const t of p.texts||[]){if(t.kind==='pip'){try{S.texts.push({...t,el:await getEl(t.fid,t.mk)})}catch(e){}}else S.texts.push(t)}Object.assign(S,{ratio:p.ratio||'9:16',q:p.q||'720',bg:p.bg||'#000000',bgMode:p.bgMode||'blur',fade:p.fade??.4,mix:p.mix||'all',viz:p.viz||'None',vizC:p.vizC||'#ff5a5f'});
-  uid=1+Math.max(0,...S.clips.map(c=>c.id),...S.texts.map(t=>t.id),...S.audios.map(a=>a.id));S.sel=S.clips[0]||null;S.t=0;setSize();hideOv();renderAll();if(S.clips.some(c=>c.d3&&c.d3!=='None'))load3D().then(()=>{if(!S.playing)draw()}).catch(()=>{})}
+  uid=1+Math.max(0,...S.clips.map(c=>c.id),...S.texts.map(t=>t.id),...S.audios.map(a=>a.id));S.sel=S.clips[0]||null;S.t=0;setSize();hideOv();renderAll();if(S.clips.some(c=>c.bgr&&c.bgr!=='none')||S.texts.some(t=>t.bgr&&t.bgr!=='none'))needSeg();if(S.clips.some(c=>c.d3&&c.d3!=='None'))load3D().then(()=>{if(!S.playing)draw()}).catch(()=>{})}
 async function newProject(){pause();S.clips=[];S.texts=[];S.audios.forEach(a=>a.el.pause());S.audios=[];S.sel=S.selText=null;S.t=0;hist.length=0;try{await DB.clear('files');await DB.clear('proj')}catch(e){}renderAll()}
 
 /* ---------- undo ---------- */
@@ -246,9 +261,10 @@ function drawFX(c,local){const fx=c.fx;if(!fx||fx==='None')return;cx.save();
   cx.restore()}
 function draw(){cx.fillStyle=S.bg;cx.fillRect(0,0,W,H);
   if(!S.clips.length){cx.fillStyle='#8b92a3';cx.font=`${W*.045}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.audios.length?'🎵 Music only · tap ▶ to play':'Tap + to add videos & photos',W/2,H/2);if(S.audios.length){const v=S.viz;S.viz=v==='None'?'Bars':v;drawViz();S.viz=v}return}
-  const a=clipAt(S.t),c=a.c,tr=trState(a);
+  const a=clipAt(S.t),c=a.c,tr=trState(a);applyKF(c,a.local);
+  if(!(c.bgr&&c.bgr!=='none'&&c.kind!=='gen'&&drawCutClip(c,a,tr))){
   if(c.fit==='contain'&&S.bgMode==='blur')drawClip(c,a.local,true,tr);
-  drawClip(c,a.local,false,tr);if(c.kind!=='gen')drawAdj(c);if(c.toon&&c.toon!=='None')toon(c.toon);drawFX(c,a.local);if(c.d3&&c.d3!=='None'&&window.THREE)try{render3D(c,a.local)}catch(e){}
+  drawClip(c,a.local,false,tr);if(c.kind!=='gen')drawAdj(c)}if(c.toon&&c.toon!=='None')toon(c.toon);drawFX(c,a.local);if(c.d3&&c.d3!=='None'&&window.THREE)try{render3D(c,a.local)}catch(e){}
   if(tr){const k=tr.k,O={Fade:['#000',k],Flash:['#fff',k],Zoom:['#fff',k*.5],Spin:['#000',k*.5],Blur:['#000',k*.4],'3D flip':['#000',k*.5],'3D cube':['#000',k*.6]}[tr.type];
     if(O){cx.globalAlpha=O[1];cx.fillStyle=O[0];cx.fillRect(0,0,W,H);cx.globalAlpha=1}
     if(tr.type==='Wipe'){cx.fillStyle='#000';tr.out?cx.fillRect(W*(1-k),0,W*k+1,H):cx.fillRect(0,0,W*k,H)}}
@@ -282,16 +298,17 @@ function drawViz(){const v=S.viz;if(!v||v==='None')return;const d=S.playing?leve
   if(v==='Beat zoom'){const e=d?d.slice(0,6).reduce((a,b)=>a+b,0)/6/255:0;if(e>.55){const z=1+(e-.55)*.25;cx.globalAlpha=1;cx.drawImage(cv,W/2-W*z/2,H/2-H*z/2,W*z,H*z)}}
   cx.restore()}
 function drawTexts(){const k=W/1080;for(const t of S.texts){if(S.t<t.start||S.t>t.end){t._box=null;continue}
-  if(t.kind==='char'){drawChar(t,S.t-t.start,k);continue}
+  applyKF(t,S.t-t.start);
+  if(t.kind==='char'){cx.save();cx.globalAlpha=t.op??1;drawChar(t,S.t-t.start,k);cx.restore();continue}
   if(t.kind==='pip'){drawPip(t);continue}
   const lt=S.t-t.start,rt=t.end-S.t;let al=1,sc=1,dy=0,dx=0,txt=t.text,p,sxT=1;
   switch(t.anim){case'Fade':al=Math.min(1,lt/.4,rt/.4);break;case'Pop':p=Math.min(1,lt/.3);sc=.5+.5*p+Math.sin(p*Math.PI)*.15;al=Math.min(1,rt/.3);break;
     case'Slide':p=Math.min(1,lt/.45);dy=(1-p)*(1-p)*120*k;al=Math.min(p*1.5,1,rt/.3);break;case'Bounce':dy=-Math.abs(Math.sin(lt*5))*50*k*Math.max(0,1-lt/1.5);break;
     case'Zoom':sc=Math.max(1,2.2-lt/.35*1.2);al=Math.min(1,lt/.3,rt/.3);break;case'Shake':dx=Math.sin(lt*40)*6*k;break;case'Typewriter':txt=txt.slice(0,Math.floor(lt*18));break;case'3D spin':sxT=Math.cos(lt*3);break}
   const fs=t.size*k,lh=fs*1.2,full=t.text.split('\n'),lines=txt.split('\n');
-  cx.save();cx.globalAlpha=Math.max(0,al);cx.font=`700 ${fs}px ${FONTS[t.font]||FONTS.Sans}`;cx.textAlign='center';cx.textBaseline='middle';
+  cx.save();cx.globalAlpha=Math.max(0,al)*(t.op??1);cx.font=`700 ${fs}px ${FONTS[t.font]||FONTS.Sans}`;cx.textAlign='center';cx.textBaseline='middle';
   const wm=Math.max(1,...full.map(l=>cx.measureText(l).width)),hh=lh*full.length,x=t.x*W+dx,y=t.y*H+dy;
-  const fit=Math.min(1,W*.92/(wm+(t.bg?fs*.7:0)));sc*=fit;cx.translate(x,y);cx.scale(sc*sxT,sc);
+  const fit=Math.min(1,W*.92/(wm+(t.bg?fs*.7:0)));sc*=fit;cx.translate(x,y);if(t.rot)cx.rotate(t.rot*Math.PI/180);cx.scale(sc*sxT,sc);
   if(t.bg){cx.fillStyle=t.bgc+'b0';const bx=-wm/2-fs*.35,by=-hh/2-fs*.18,bw=wm+fs*.7,bh=hh+fs*.36;cx.beginPath();cx.roundRect?cx.roundRect(bx,by,bw,bh,fs*.25):cx.rect(bx,by,bw,bh);cx.fill()}
   else if(!t.stroke&&!t.d3){cx.shadowColor='rgba(0,0,0,.75)';cx.shadowBlur=fs*.18}
   if(t.d3){const n=Math.max(4,Math.round(fs*.09));cx.fillStyle=t.d3c;for(let j=n;j>0;j--)lines.forEach((l,i)=>cx.fillText(l,j,-hh/2+lh*(i+.5)+j))}
@@ -321,7 +338,7 @@ function syncAudios(){const T=total();for(const a of S.audios){const len=a.loop?
     else if(!el.paused)el.pause()}}
 function finish(){pause();if(vrec)vrec.stop();if(S.exporting){S.exporting=false;$('#ovBar').style.width='100%';setTimeout(()=>{if(rec&&rec.state!=='inactive')rec.stop()},300)}}
 function showFrame(t){S.t=clamp(t,0,total());for(const p of S.texts){if(p.kind!=='pip'||p.mk!=='video'||!p.el||S.t<p.start||S.t>p.end)continue;const tg=(p.off||0)+S.t-p.start;if(Math.abs(p.el.currentTime-tg)>.05){p.el.onseeked=()=>{p.el.onseeked=null;if(!S.playing)draw()};try{p.el.currentTime=tg}catch(e){}}}if(S.clips.length){const a=clipAt(S.t),c=a.c;if(c.kind==='video'){const tg=c.start+a.local*c.speed;if(Math.abs(c.el.currentTime-tg)>.03){c.el.onseeked=()=>{c.el.onseeked=null;if(!S.playing)draw()};c.el.currentTime=tg}}}draw();updTime()}
-function updTime(){const T=total();scrub.max=T;scrub.value=S.t;$('#time').textContent=fmt(S.t)+' / '+fmt(T)}
+function updTime(){const T=total();scrub.max=T;scrub.value=S.t;if(S.layers)updLph();$('#time').textContent=fmt(S.t)+' / '+fmt(T)}
 
 /* ---------- voiceover ---------- */
 async function toggleVoice(){if(vrec){vrec.stop();return}
@@ -390,10 +407,12 @@ const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)||0);
 function keyColour(t){try{const el=t.el,k=document.createElement('canvas');k.width=k.height=8;const x=k.getContext('2d');x.drawImage(el,0,0,(el.videoWidth||el.naturalWidth)/20,(el.videoHeight||el.naturalHeight)/20,0,0,8,8);const d=x.getImageData(2,2,1,1).data;return'#'+[0,1,2].map(i=>d[i].toString(16).padStart(2,'0')).join('')}catch(e){return t.chromaC||'#00ff00'}}
 function drawPip(t){const el=t.el;if(!el)return;const v=t.mk==='video',sw=v?el.videoWidth:el.naturalWidth,sh=v?el.videoHeight:el.naturalHeight;if(!sw||!sh)return;
   const w=W*t.size,h=w*sh/sw,x=t.x*W,y=t.y*H;let src=el;
-  if(t.chroma){const kw=Math.max(2,Math.min(480,Math.round(w))),kh=Math.max(2,Math.round(kw*sh/sw));if(!pipK)pipK=document.createElement('canvas');if(pipK.width!==kw||pipK.height!==kh){pipK.width=kw;pipK.height=kh}
+  if(t.bgr==='remove'&&SEG){const kw=Math.max(2,Math.min(480,Math.round(w))),kh=Math.max(2,Math.round(kw*sh/sw));if(!pipK)pipK=document.createElement('canvas');pipK.width=kw;pipK.height=kh;const kx=pipK.getContext('2d');kx.clearRect(0,0,kw,kh);kx.drawImage(el,0,0,kw,kh);src=cutout(pipK,kw,kh)||pipK}
+  else if(t.chroma){const kw=Math.max(2,Math.min(480,Math.round(w))),kh=Math.max(2,Math.round(kw*sh/sw));if(!pipK)pipK=document.createElement('canvas');if(pipK.width!==kw||pipK.height!==kh){pipK.width=kw;pipK.height=kh}
     const kx=pipK.getContext('2d',{willReadFrequently:true});kx.clearRect(0,0,kw,kh);kx.drawImage(el,0,0,kw,kh);const d=kx.getImageData(0,0,kw,kh),q=d.data,[kr,kg,kb]=hex2rgb(t.chromaC||'#00ff00'),lim=(t.sim??.35)*300,soft=45;
     for(let i=0;i<q.length;i+=4){const dd=Math.hypot(q[i]-kr,q[i+1]-kg,q[i+2]-kb);if(dd<lim)q[i+3]=0;else if(dd<lim+soft)q[i+3]=q[i+3]*(dd-lim)/soft}kx.putImageData(d,0,0);src=pipK}
-  cx.save();cx.globalAlpha=t.op??1;cx.translate(x,y);cx.beginPath();const r=Math.min(w,h)/2;
+  if(t.bgr==='remove'&&!SEG)needSeg();
+  cx.save();cx.globalAlpha=t.op??1;cx.translate(x,y);if(t.rot)cx.rotate(t.rot*Math.PI/180);cx.beginPath();const r=Math.min(w,h)/2;
   if(t.shape==='circle')cx.arc(0,0,r,0,Math.PI*2);else if(t.shape==='round'&&cx.roundRect)cx.roundRect(-w/2,-h/2,w,h,Math.min(w,h)*.12);else cx.rect(-w/2,-h/2,w,h);
   cx.save();cx.clip();try{cx.drawImage(src,-w/2,-h/2,w,h)}catch(e){}cx.restore();
   if(t.border){cx.lineWidth=t.border*W/1080*2;cx.strokeStyle=t.borderC||'#ffffff';cx.stroke()}
@@ -441,6 +460,135 @@ async function makeCollage(files){const fs=files.filter(f=>f.type.startsWith('im
     const blob=await new Promise(r=>k.toBlob(r,'image/jpeg',.92)),fid=newFid();DB.put('files',fid,blob).catch(()=>{});const img=await loadImage(URL.createObjectURL(blob));push();
     const c=mk({kind:'image',el:img,fid,name:'Collage',dur:15,end:4,motion:'None',thumb:thumbOf(img,CW,CH)}),i=S.sel?S.clips.indexOf(S.sel)+1:S.clips.length;S.clips.splice(i,0,c);S.sel=c;S.t=startOf(i)+.01;hideOv();toast('🧩 Collage added to the timeline')}
   catch(e){note('Could not make the collage. Try JPG or PNG photos.')}renderAll()}
+/* ---------- keyframes: values move smoothly between the moments you set ---------- */
+const KFP={clip:['zoom','px','py'],text:['x','y','size','rot','op'],char:['x','y','size','op']};
+const isClip=o=>o&&o.speed!==undefined;
+const kfProps=o=>isClip(o)?KFP.clip:o.kind==='char'?KFP.char:KFP.text;
+const kfLocal=o=>isClip(o)?S.t-startOf(S.clips.indexOf(o)):S.t-o.start;
+const ease=p=>p*p*(3-2*p);
+function applyKF(o,lt){const k=o.kf;if(!k||!k.length)return;let i=0;while(i<k.length&&k[i].t<=lt)i++;const a=k[Math.max(0,i-1)],b=k[Math.min(k.length-1,i)],p=b.t>a.t?ease(clamp((lt-a.t)/(b.t-a.t),0,1)):0;
+  for(const q of kfProps(o))if(a[q]!==undefined)o[q]=a[q]+((b[q]??a[q])-a[q])*p}
+function upsertKF(o,lt){const v={t:+Math.max(0,lt).toFixed(2)};kfProps(o).forEach(q=>v[q]=o[q]??(q==='op'?1:q==='zoom'?1:0));o.kf=[...(o.kf||[]).filter(k=>Math.abs(k.t-v.t)>.08),v].sort((a,b)=>a.t-b.t)}
+function autoKF(o,k){if(o&&o.kf&&o.kf.length&&kfProps(o).includes(k))upsertKF(o,kfLocal(o))}
+function kfTarget(){return S.selText||S.sel}
+function pKeys(){const o=kfTarget();if(!o)return noSel;const c=isClip(o),lt=kfLocal(o),k=o.kf||[],base=c?startOf(S.clips.indexOf(o)):o.start;
+  const nm=c?'clip '+(S.clips.indexOf(o)+1):o.kind==='pip'?'overlay “'+esc(o.name)+'”':o.kind==='char'?'character':'text “'+esc(String(o.text||'').slice(0,18))+'”';
+  let h=`<p class="hint"><b>Animating the ${nm}.</b> ${c?'Tap a text, sticker or overlay chip to animate that instead.':'Tap a clip in the timeline to animate the clip instead.'}</p>
+  <p class="hint">1) Move the playhead. 2) ${c?'Set zoom and position':'Drag it on the preview, or set size, rotation and opacity'}. 3) Tap ◆. Do it again at another time and it moves smoothly between them. After the first ◆, every change adds a keyframe by itself.</p>
+  <div class="chips">${B('◆ Add keyframe here','kfAdd','','pri')}${k.length?B('🗑 Remove all','kfClear'):''}</div>`;
+  if(c)h+=rng('Zoom','clip','zoom',1,3,.01,o.zoom||1,'x')+rng('Move ↔','clip','px',-1,1,.01,o.px||0,'n2')+rng('Move ↕','clip','py',-1,1,.01,o.py||0,'n2')+`<p class="hint">Zoom in first, then move.</p>`;
+  else{const pip=o.kind==='pip';h+=(pip?rng('Size','text','size',.1,1,.01,o.size,'p100'):rng('Size','text','size',20,260,1,o.size,'n'))+(o.kind!=='char'?rng('Rotate','text','rot',-180,180,1,o.rot||0,'n'):'')+rng('Opacity','text','op',0,1,.05,o.op??1,'p100')}
+  if(k.length)h+=`<h3>Keyframes (${k.length})</h3><div class="chips">${k.map((q,i)=>`<button class="chip${Math.abs(q.t-lt)<.08?' on':''}" data-act="kfGo" data-v="${i}">◆ ${fmt(base+q.t)}</button><button class="chip" data-act="kfDel" data-v="${i}" aria-label="Delete keyframe">✕</button>`).join('')}</div>`;
+  return h}
+
+/* ---------- AI background removal for people (MediaPipe, downloaded on first use, then runs on the phone) ---------- */
+const MPV='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+let SEG=null,segLoading=null,segFail='',segIn=null,segM=null,segL=null,segK=null;
+function loadSeg(){if(SEG)return Promise.resolve(SEG);if(segLoading)return segLoading;
+  segLoading=(async()=>{const vision=await import(MPV+'/vision_bundle.mjs'),fs=await vision.FilesetResolver.forVisionTasks(MPV+'/wasm');
+    const o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',delegate:d},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false});
+    try{SEG=await vision.ImageSegmenter.createFromOptions(fs,o('GPU'))}catch(e){SEG=await vision.ImageSegmenter.createFromOptions(fs,o('CPU'))}segFail='';return SEG})();
+  segLoading.catch(e=>{segLoading=null;segFail=String(e&&e.message||e)||'failed'});return segLoading}
+function needSeg(force){if(SEG||segLoading||(segFail&&!force))return;toast('🧍 Loading the AI background remover… (needs internet the first time)');
+  loadSeg().then(()=>{toast('✅ AI background ready');if(!S.playing)draw();if(['cutout'].includes(S.tab))renderPanel()}).catch(()=>{note('The AI background remover could not load. Please check your internet and try again.');if(S.tab==='cutout')renderPanel()})}
+function personMask(src,w,h){if(!SEG)return null;const iw=256,ih=Math.max(2,Math.round(256*h/w));if(!segIn)segIn=document.createElement('canvas');if(segIn.width!==iw||segIn.height!==ih){segIn.width=iw;segIn.height=ih}
+  segIn.getContext('2d').drawImage(src,0,0,iw,ih);let out=null;
+  try{SEG.segment(segIn,r=>{const ms=r.confidenceMasks;if(!ms||!ms.length)return;const inv=ms.length>1,m=ms[0],a=m.getAsFloat32Array(),mw=m.width,mh=m.height;if(!segM)segM=document.createElement('canvas');segM.width=mw;segM.height=mh;
+    const x=segM.getContext('2d'),d=x.createImageData(mw,mh);for(let i=0;i<a.length;i++){const v=inv?1-a[i]:a[i];d.data[i*4+3]=clamp((v-.3)/.4,0,1)*255}x.putImageData(d,0,0);out=segM})}catch(e){}
+  return out}
+function cutout(src,w,h){const m=personMask(src,w,h);if(!m)return null;if(!segK)segK=document.createElement('canvas');if(segK.width!==w||segK.height!==h){segK.width=w;segK.height=h}
+  const x=segK.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,w,h);x.drawImage(src,0,0,w,h);x.globalCompositeOperation='destination-in';x.imageSmoothingEnabled=true;x.filter=`blur(${Math.max(1,w/400)}px)`;x.drawImage(m,0,0,w,h);x.filter='none';x.globalCompositeOperation='source-over';return segK}
+function drawCutClip(c,a,tr){if(!SEG){needSeg();return false}if(!segL)segL=document.createElement('canvas');if(segL.width!==W||segL.height!==H){segL.width=W;segL.height=H}
+  const keep=cx;cx=segL.getContext('2d');cx.clearRect(0,0,W,H);try{drawClip(c,a.local,false,tr);drawAdj(c)}finally{cx=keep}
+  const K=cutout(segL,W,H);cx.save();
+  if(c.bgr==='blur'){cx.filter=`blur(${Math.round(W/60)}px)`;cx.drawImage(segL,0,0);cx.filter='none'}
+  else if(c.bgr==='color'){cx.fillStyle=c.bgrC||'#00b140';cx.fillRect(0,0,W,H)}
+  else if(c.bgr==='photo'&&c.bgrEl){const im=c.bgrEl,k=Math.max(W/im.naturalWidth,H/im.naturalHeight);cx.drawImage(im,(W-im.naturalWidth*k)/2,(H-im.naturalHeight*k)/2,im.naturalWidth*k,im.naturalHeight*k)}
+  cx.drawImage(K||segL,0,0);cx.restore();return true}
+const cutTarget=()=>S.selText&&S.selText.kind==='pip'?S.selText:S.sel;
+function pCut(){const o=cutTarget();if(!o)return noSel;const pip=o.kind==='pip',cur=o.bgr||'none';
+  if(!pip&&o.kind==='gen')return`<p class="hint">Pick a video or photo of a person in the timeline.</p>`;
+  return`<p class="hint">Finds the person in your ${pip?'overlay “'+esc(o.name)+'”':'clip '+(S.clips.indexOf(o)+1)} and changes the background. Works best with people. Needs internet the first time (about 1 MB), then works on this phone.</p>`+
+  `<div class="chips">${(pip?[['none','Off'],['remove','✂️ Remove background']]:[['none','Off'],['blur','🌫 Blur background'],['color','🎨 Colour background'],['photo','🖼 Photo background']]).map(([k,l])=>chip(l,'bgr',k,cur===k)).join('')}</div>`+
+  (!pip&&cur==='color'?`<div class="row"><span>Colour</span><input type="color" data-o="clip" data-k="bgrC" value="${o.bgrC||'#00b140'}"></div>`:'')+
+  (!pip&&cur==='photo'?`<div class="chips">${B(o.bgrEl?'Change background photo':'+ Pick background photo','bgrPick','','pri')}</div>`:'')+
+  `<p class="hint">${SEG?'✅ AI is ready.':segLoading?'⏳ Loading the AI…':segFail?'⚠️ Could not load the AI. Check your internet and pick an option again.':''} ${pip?'Tip: remove the background of a person video and place them in front of your main video.':'Tip: to put a person in front of another video, add them as a 🧩 PIP overlay and remove the background there.'}</p>`}
+
+/* ---------- auto captions: Whisper speech-to-text in a worker (transformers.js, downloaded on first use) ---------- */
+const ASR_SRC=`import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2';
+env.allowLocalModels=false;let asr=null,cur='';
+self.onmessage=async e=>{const {audio,model,language}=e.data;try{
+  if(!asr||cur!==model){asr=await pipeline('automatic-speech-recognition',model,{progress_callback:p=>{if(p.status==='progress')self.postMessage({type:'load',file:p.file,progress:p.progress})}});cur=model}
+  self.postMessage({type:'run'});const o={return_timestamps:true,chunk_length_s:30,stride_length_s:5};if(language){o.language=language;o.task='transcribe'}
+  const r=await asr(audio,o);self.postMessage({type:'done',chunks:r.chunks||[],text:r.text||''})}catch(err){self.postMessage({type:'error',message:String(err&&err.message||err)})}};`;
+let asrW=null;
+async function speechAudio(){const T=total(),sr=16000,oc=new OfflineAudioContext(1,Math.ceil(T*sr)+sr,sr),dec={};let any=false;
+  const decode=async(fid,url)=>{if(dec[fid])return dec[fid];let blob=fid?await DB.get('files',fid):null;if(!blob)blob=await(await fetch(url)).blob();return dec[fid]=await oc.decodeAudioData(await blob.arrayBuffer())};
+  const put=async(fid,url,at,off,rate,end)=>{try{const s=oc.createBufferSource();s.buffer=await decode(fid,url);s.playbackRate.value=rate;s.connect(oc.destination);s.start(at,off);s.stop(end);any=true}catch(e){}};
+  for(let i=0;i<S.clips.length;i++){const c=S.clips[i];if(c.kind==='video'&&c.vol)await put(c.fid,c.el.src,startOf(i),c.start,c.speed,startOf(i)+clen(c))}
+  for(const a of S.audios)if(a.kind==='voice'||S.capMusic)await put(a.fid,a.el.src,a.at,a.off,fxRate(a.fx),a.loop?T:Math.min(T,a.at+((a.to||a.el.duration||a.dur||T)-a.off)/fxRate(a.fx)));
+  for(const t of S.texts)if(t.kind==='pip'&&t.mk==='video'&&(t.vol??1))await put(t.fid,t.el.src,t.start,t.off||0,1,t.end);
+  if(!any)return null;return(await oc.startRendering()).getChannelData(0)}
+async function autoCaptions(){if(!total()){note('Add a video with speech, or record a voiceover, first.');return}pause();showOv('Making captions… 1 of 3','Getting the sound ready');
+  const audio=await speechAudio();if(!audio){note('There is no speech to listen to. Add a video with sound or record a voiceover.');return}
+  const lang=S.capLang||'auto',big=S.capQ==='base',model='Xenova/whisper-'+(big?'base':'tiny')+(lang==='english'?'.en':''),language=lang==='auto'||lang==='english'?null:lang;
+  if(!asrW)try{asrW=new Worker(URL.createObjectURL(new Blob([ASR_SRC],{type:'text/javascript'})),{type:'module'})}catch(e){note('Captions need a newer Chrome.');return}
+  $('#ovT').textContent='Making captions… 2 of 3';$('#ovP').textContent='Downloading the speech AI (only the first time)…';
+  const res=await new Promise(r=>{asrW.onmessage=e=>{const m=e.data;if(m.type==='load'){$('#ovBar').style.width=(m.progress||0)+'%'}else if(m.type==='run'){$('#ovT').textContent='Making captions… 3 of 3';$('#ovP').textContent='Listening. This can take a minute.';$('#ovBar').style.width='100%'}else r(m)};
+    asrW.onerror=e=>r({type:'error',message:e.message||'worker failed'});asrW.postMessage({audio,model,language},[audio.buffer])});
+  if(res.type==='error'){asrW.terminate();asrW=null;note('Captions could not be made: '+res.message+'. Check your internet the first time.');return}
+  const T=total(),caps=[];for(const ch of res.chunks){const words=String(ch.text||'').trim().split(/\s+/).filter(Boolean);if(!words.length)continue;let[s0,e0]=ch.timestamp||[0,null];s0=s0||0;e0=e0==null?Math.min(T,s0+Math.max(1.5,words.length*.4)):e0;
+    const per=(e0-s0)/words.length;for(let i=0;i<words.length;i+=5){const g=words.slice(i,i+5);caps.push({text:g.join(' '),start:s0+i*per,end:s0+(i+g.length)*per})}}
+  if(!caps.length){note('No speech was found. Try another language or “Better”.');return}
+  push();S.texts=S.texts.filter(t=>!t.cap);for(const c of caps)S.texts.push({id:uid++,cap:true,text:c.text,font:'Bold',color:'#ffffff',bg:false,bgc:'#000000',stroke:true,strokeC:'#000000',d3:false,d3c:'#7a1f1f',size:70,anim:'Pop',x:.5,y:.8,start:c.start,end:Math.max(c.start+.3,c.end)});
+  hideOv();S.t=0;renderAll();toast('💬 '+caps.length+' captions added. Tap one under the timeline to fix a word.')}
+const CAPST={Classic:{color:'#ffffff',stroke:true,strokeC:'#000000',bg:false,size:70,font:'Bold'},Yellow:{color:'#ffd166',stroke:true,strokeC:'#000000',bg:false,size:72,font:'Bold'},Box:{color:'#ffffff',stroke:false,bg:true,bgc:'#000000',size:58,font:'Sans'},Big:{color:'#ffffff',stroke:true,strokeC:'#000000',bg:false,size:110,font:'Bold'}};
+function pCaps(){const n=S.texts.filter(t=>t.cap).length;return`<p class="hint">Listens to the speech in your videos and voiceovers and writes captions with the right timing. It runs on this phone with the Whisper AI. The first time it downloads the AI (about 40 MB, or 80 MB for Better).</p>
+  <h3>Language spoken</h3><div class="chips">${[['auto','Auto-detect'],['english','English'],['hindi','Hindi'],['bengali','Bengali']].map(([k,l])=>chip(l,'capLang',k,(S.capLang||'auto')===k)).join('')}</div>
+  <h3>Quality</h3><div class="chips">${chip('Quick','capQ','tiny',S.capQ!=='base')}${chip('Better (slower)','capQ','base',S.capQ==='base')}</div>
+  <div class="row"><span>Include songs</span><input type="checkbox" data-o="S" data-k="capMusic" ${S.capMusic?'checked':''}></div>
+  <div class="chips">${B(n?'💬 Make captions again':'💬 Make captions','capGo','','pri')}</div>`+(n?`<h3>Style of your ${n} captions</h3><div class="chips">${Object.keys(CAPST).map(k=>B(k,'capStyle',k)).join('')}${chip('Top','capPos',.15)}${chip('Bottom','capPos',.8)}</div><div class="chips">${B('🗑 Delete all captions','capDel')}</div><p class="hint">Tap a caption chip under the timeline to fix a word.</p>`:'')}
+
+/* ---------- multi-layer timeline: video, overlays, text and audio on their own tracks ---------- */
+const LX=58;
+function lanes(items){const ends=[],out=[];items.slice().sort((a,b)=>a.s-b.s).forEach(it=>{let l=ends.findIndex(e=>e<=it.s+.001);if(l<0){l=ends.length;ends.push(0)}ends[l]=it.e;out.push({...it,lane:l})});return{items:out,n:Math.max(1,ends.length)}}
+function audLen(a,T){return a.loop?Math.max(0,T-a.at):Math.max(.1,((a.to||a.el.duration||a.dur||1)-a.off)/fxRate(a.fx))}
+function renderLayers(){const L=$('#layers');if(!S.layers){L.hidden=true;return}L.hidden=false;const T=Math.max(total(),1),pps=S.pps||40,Wd=LX+T*pps+60;
+  const kd=(o,base)=>(o.kf||[]).map(k=>`<i class="kd" style="left:${k.t*pps}px"></i>`).join('');
+  const item=(o)=>`<div class="lit ${o.cls}${o.sel?' sel':''}" data-ty="${o.ty}" data-id="${o.id}" style="left:${LX+o.s*pps}px;width:${Math.max(14,(o.e-o.s)*pps)}px">${o.h?'<span class="h l"></span>':''}${esc(o.label)}${o.kd||''}${o.h?'<span class="h r"></span>':''}</div>`;
+  const row=(name,arr,n)=>{let h='';for(let l=0;l<n;l++)h+=`<div class="lr"><span class="lnm">${l?'':name}</span>${arr.filter(x=>x.lane===l).map(item).join('')}</div>`;return h};
+  let acc=0;const vid=S.clips.map(c=>{const s=acc,e=acc+=clen(c);return{ty:'clip',id:c.id,s,e,lane:0,cls:c.kind,label:(c.kind==='image'?'🖼 ':c.kind==='gen'?'🪄 ':'🎞 ')+c.name,sel:c===S.sel,h:true,kd:kd(c)}});
+  const ov=lanes(S.texts.filter(t=>t.kind==='pip').map(t=>({ty:'text',id:t.id,s:t.start,e:t.end,cls:'pip',label:'🧩 '+t.name,sel:t===S.selText,h:true,kd:kd(t)})));
+  const tx=lanes(S.texts.filter(t=>t.kind!=='pip').map(t=>({ty:'text',id:t.id,s:t.start,e:t.end,cls:t.kind==='char'?'char':'text',label:t.kind==='char'?'🙂 '+t.char:(t.cap?'💬 ':'T ')+t.text,sel:t===S.selText,h:true,kd:kd(t)})));
+  const au=lanes(S.audios.map(a=>({ty:'aud',id:a.id,s:a.at,e:a.at+audLen(a,T),cls:a.kind,label:(a.kind==='voice'?'🎙 ':'🎵 ')+a.name,h:!a.loop})));
+  let ticks='';const step=pps>=60?1:pps>=25?2:5;for(let t=0;t<=T+.01;t+=step)ticks+=`<b style="left:${LX+t*pps}px">${fmt(t).replace(/\.\d$/,'')}</b>`;
+  L.innerHTML=`<div class="lw" style="width:${Wd}px"><div class="lhd2"><button class="btn sm" data-lz="-">−</button><button class="btn sm" data-lz="+">+</button><span>Drag to move · drag the ends to trim · tap to edit</span></div><div class="lruler" data-seek>${ticks}</div>`+
+    row('🎞 Video',vid,1)+(ov.items.length?row('🧩 Overlay',ov.items,ov.n):'')+row('🔤 Text',tx.items,tx.n)+row('🎵 Audio',au.items,au.n)+`<div id="lph"></div></div>`;
+  updLph()}
+function updLph(){const p=$('#lph');if(!p)return;const x=LX+S.t*(S.pps||40);p.style.left=x+'px';const L=$('#layers');if(S.playing&&(x<L.scrollLeft+LX||x>L.scrollLeft+L.clientWidth-30))L.scrollLeft=x-LX-20}
+let ldrag=null;
+function lobj(ty,id){return ty==='clip'?S.clips.find(c=>c.id==id):ty==='aud'?S.audios.find(a=>a.id==id):S.texts.find(t=>t.id==id)}
+function initLayers(){const L=$('#layers');
+  L.addEventListener('pointerdown',e=>{const z=e.target.closest('[data-lz]');if(z){S.pps=clamp((S.pps||40)*(z.dataset.lz==='+'?1.5:1/1.5),8,240);renderLayers();return}
+    const it=e.target.closest('.lit');if(S.playing)pause();
+    if(!it){if(e.target.closest('[data-seek]')||e.target.closest('.lr')){const r=L.getBoundingClientRect(),x=e.clientX-r.left+L.scrollLeft;ldrag={seek:true};showFrame((x-LX)/(S.pps||40));updLph();L.setPointerCapture(e.pointerId)}return}
+    const o=lobj(it.dataset.ty,it.dataset.id);if(!o)return;const h=e.target.closest('.h'),mode=h?(h.classList.contains('l')?'l':'r'):'m';
+    ldrag={o,ty:it.dataset.ty,mode,x0:e.clientX,moved:false,el:it,v:{...o}};L.setPointerCapture(e.pointerId);e.preventDefault()});
+  L.addEventListener('pointermove',e=>{if(!ldrag)return;const L2=$('#layers');if(ldrag.seek){const r=L2.getBoundingClientRect();showFrame((e.clientX-r.left+L2.scrollLeft-LX)/(S.pps||40));updLph();return}
+    const d=(e.clientX-ldrag.x0)/(S.pps||40),{o,ty,mode,v}=ldrag;if(!ldrag.moved){if(Math.abs(e.clientX-ldrag.x0)<5)return;ldrag.moved=true;push()}
+    if(ty==='text'){if(mode==='m'){const len=v.end-v.start,st=Math.max(0,v.start+d);o.start=st;o.end=st+len}else if(mode==='l'){o.start=clamp(v.start+d,0,v.end-.2);if(o.kind==='pip'&&o.mk==='video')o.off=Math.max(0,(v.off||0)+(o.start-v.start))}else o.end=Math.max(o.start+.2,v.end+d)}
+    else if(ty==='aud'){const r=fxRate(o.fx),dur=o.el.duration||o.dur||1e9;if(mode==='m')o.at=Math.max(0,v.at+d);else if(mode==='l'){const dd=clamp(d,-Math.min(v.at,v.off/r),((v.to||dur)-v.off)/r-.2);o.at=v.at+dd;o.off=v.off+dd*r}else o.to=clamp((v.to||dur)+d*r,v.off+.2,dur)}
+    else if(ty==='clip'){if(mode==='m')return;if(o.kind==='video'){if(mode==='l')o.start=clamp(v.start+d*o.speed,0,o.end-.1);else o.end=clamp(v.end+d*o.speed,o.start+.1,o.dur)}else if(mode==='r')o.end=clamp(v.end+d,.5,o.kind==='gen'?60:30)}
+    renderLayers();if(!S.playing)showFrame(S.t);autosave()});
+  const up=()=>{if(!ldrag)return;const g=ldrag;ldrag=null;if(g.seek){renderPanel();return}
+    if(!g.moved){if(g.ty==='clip'){S.sel=g.o;S.selText=null;S.t=startOf(S.clips.indexOf(g.o))+.01}else if(g.ty==='text'){S.selText=g.o;S.t=g.o.start+.01;S.tab=g.o.kind==='pip'?'pip':S.tab==='keys'?'keys':'text'}else S.tab='audio'}
+    renderAll()};
+  L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up)}
+
+/* ---------- photos sent from the photo editor ---------- */
+async function readInbox(){let list=[];try{list=JSON.parse(localStorage.getItem('chal_inbox')||'[]');localStorage.removeItem('chal_inbox')}catch(e){}const out=[];for(const it of list){try{const b=await DB.get('files',it.fid);if(b)out.push({...it,blob:b})}catch(e){}}return out}
+async function addInbox(items){if(!items.length)return;push();for(const it of items){try{DB.put('files',it.fid,it.blob).catch(()=>{});const img=await loadImage(URL.createObjectURL(it.blob));S.clips.push(mk({kind:'image',el:img,fid:it.fid,name:it.name||'Edited photo',dur:15,end:3,thumb:thumbOf(img,img.naturalWidth,img.naturalHeight)}))}catch(e){}}
+  S.sel=S.clips[S.clips.length-1]||S.sel;S.t=Math.max(0,total()-.5);renderAll();toast('📷 Photo from the photo editor added to the end of your video')}
 /* ===== cartoon look ===== */
 let toonC=null;
 function toon(mode){const w=Math.round(W/3),h=Math.round(H/3);if(!toonC)toonC=document.createElement('canvas');if(toonC.width!==w||toonC.height!==h){toonC.width=w;toonC.height=h}
@@ -551,7 +699,7 @@ const MOODS={
   love:{k:/food|biryani|chai|tea|coffee|crush|mom|dog|cat|pizza|sleep|bed|rasgulla|mishti|puchka/i,emoji:['🥹','❤️','😋'],lines:['my heart 🥹','pure happiness','this is the one','10/10 no notes'],gen:'Bokeh',c:['#ff8fab','#5a189a'],music:'Chill',sfx:'Ding',char:'Cat',act:'Bounce',anim:'Pop',over:'Hearts',mo:'Pulse'},
   funny:{k:/./,emoji:['😂','🤡','🙃'],lines:['and that was the plan','every single time','expectation vs reality','me pretending to understand'],gen:'Gradient',c:['#ffd166','#ef476f'],music:'Funny',sfx:'Boing',char:'Blob',act:'Bounce',anim:'Pop',over:'Stars',mo:'Zoom in'}};
 function clearGen(c){S.texts=S.texts.filter(t=>t.g!==c.id);S.audios=S.audios.filter(a=>{if(a.g===c.id){a.el.pause();return false}return true})}
-let toastT=0;function toast(m){let d=$('#toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;z-index:8;background:#222631;border:1px solid #2d3240;color:#eef0f4;border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:0 6px 24px #000a';document.body.append(d)}d.textContent=m;d.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>d.style.display='none',4500)}
+let toastT=0;function toast(m){let d=$('#toast');if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;z-index:8;pointer-events:none;background:#222631;border:1px solid #2d3240;color:#eef0f4;border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:0 6px 24px #000a';document.body.append(d)}d.textContent=m;d.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>d.style.display='none',4500)}
 const SCN={Frog:/frog/i,Cat:/\bcats?\b|kitten/i,Dog:/\bdogs?\b|pupp/i,Robot:/robot/i,Ghost:/ghost/i,Star:/\bstars?\b/i,Blob:/blob|monster|creature/i},SNDS={Frog:'Frog croak',Cat:'Meow',Dog:'Woof'};
 const EMO={elephant:'🐘',lion:'🦁',tiger:'🐯',monkey:'🐒',bird:'🐦',parrot:'🦜',owl:'🦉',duck:'🦆',chicken:'🐔',hen:'🐔',fish:'🐟',shark:'🦈',whale:'🐳',dolphin:'🐬',rabbit:'🐰',bunny:'🐰',bear:'🐻',panda:'🐼',cow:'🐄',horse:'🐴',pig:'🐷',sheep:'🐑',goat:'🐐',mouse:'🐭',snake:'🐍',turtle:'🐢',butterfly:'🦋',bee:'🐝',unicorn:'🦄',dragon:'🐉',dinosaur:'🦖',alien:'👽',baby:'👶',chef:'🧑‍🍳',doctor:'🧑‍⚕️',teacher:'🧑‍🏫',king:'🤴',queen:'👸',superhero:'🦸',zombie:'🧟',car:'🚗',bus:'🚌',train:'🚆',plane:'✈️',rocket:'🚀',ufo:'🛸',ball:'⚽',cake:'🎂',pizza:'🍕',burger:'🍔',tea:'🍵',coffee:'☕',flower:'🌸',tree:'🌳',sun:'☀️',moon:'🌙',cloud:'☁️',heart:'❤️',money:'💰',phone:'📱',laptop:'💻',book:'📚',penguin:'🐧',fox:'🦊',wolf:'🐺',camel:'🐫',crab:'🦀',octopus:'🐙',snail:'🐌',ant:'🐜',spider:'🕷️',mosquito:'🦟'};
 const NOTLIVE=['ball','cake','pizza','burger','tea','coffee','flower','tree','sun','moon','cloud','heart','money','phone','laptop','book'];
@@ -687,7 +835,7 @@ function pReverse(){const c=S.sel;if(c.kind!=='video')return`<p class="hint">Rev
 function pPip(){const t=S.selText&&S.selText.kind==='pip'?S.selText:null;let h=`<div class="chips">${B('+ Add video or photo on top','addPip','','pri')}</div>`;
   if(!t)return h+`<p class="hint">Picture in picture: put a second video, a photo or a logo on top of your video. Drag it on the preview to move it. ${S.texts.some(x=>x.kind==='pip')?'Tap a 🧩 chip under the timeline to edit one.':''}</p>`;
   const T=Math.max(total(),t.end,1);
-  h+=`<h3>${esc(t.name)}</h3>`+rng('Size','text','size',.1,1,.01,t.size,'p100')+rng('Opacity','text','op',.1,1,.05,t.op??1,'p100')+
+  h+=`<h3>${esc(t.name)}</h3><div class="chips">${B('🧍 Remove person background','goTool','cutout')}${B('◆ Keyframes','goTool','keys')}${B('⬆ Forward','layUp')}${B('⬇ Back','layDown')}</div>`+rng('Size','text','size',.1,1,.01,t.size,'p100')+rng('Opacity','text','op',.1,1,.05,t.op??1,'p100')+rng('Rotate','text','rot',-180,180,1,t.rot||0,'n')+
    `<div class="chips">${chip('Top left','pipPos','.27,.2')}${chip('Top right','pipPos','.73,.2')}${chip('Middle','pipPos','.5,.5')}${chip('Bottom','pipPos','.5,.78')}${chip('Full screen','pipPos','full')}</div>`+
    `<h3>Shape</h3><div class="chips">${[['rect','▭ Square'],['round','▢ Rounded'],['circle','◯ Circle']].map(([k,l])=>chip(l,'pipShape',k,t.shape===k)).join('')}</div>`+
    rng('Border','text','border',0,20,1,t.border||0,'n')+`<div class="row"><span>Border colour</span><input type="color" data-o="text" data-k="borderC" value="${t.borderC||'#ffffff'}"></div>`+
@@ -698,7 +846,8 @@ function pPip(){const t=S.selText&&S.selText.kind==='pip'?S.selText:null;let h=`
 function pPhoto(){return`<h3>📷 Save a photo</h3><p class="hint">Saves the picture at the playhead, with filters, text and stickers, as a sharp JPG.</p><div class="chips">${B('📷 Save frame as photo','snap','','pri')}</div>
   <h3>🧩 Collage</h3><p class="hint">Pick 2 to 6 photos at once. They are laid out in a grid (shape from 🖼️ Canvas) and added as one photo clip.</p>`+rng('Gap','S','colGap',0,60,1,S.colGap??12,'n')+
   `<div class="row"><span>Background</span><input type="color" data-o="S" data-k="colBg" value="${S.colBg||'#ffffff'}"></div><div class="chips">${B('+ Pick photos for collage','collage','','pri')}</div>
-  <h3>🎨 Edit a photo</h3><p class="hint">Add the photo as a clip, then use 🎨 Filter, 🎛️ Adjust, ⬚ Crop, 🔤 Text and 😀 Sticker, and save it with “Save frame as photo”.${document.documentElement.classList.contains('embed')?' For pro photo editing (curves, colour mixer, masks, healing, RAW) open the Photo section at the top.':''}</p>`}
+  <h3>🖌️ Pro photo editor</h3><p class="hint">Light, colour mixer, curves, local adjustments, healing, crop and straighten, AI background. Send the result back here as a clip.</p><div class="chips">${B('🖌️ Open photo editor','photoEd','','pri')}</div>
+  <h3>🎨 Quick photo edit here</h3><p class="hint">Add the photo as a clip, then use 🎨 Filter, 🎛️ Adjust, ⬚ Crop, 🔤 Text and 😀 Sticker, and save it with “Save frame as photo”.${document.documentElement.classList.contains('embed')?' For pro photo editing (curves, colour mixer, masks, healing, RAW) open the Photo section at the top.':''}</p>`}
 function pMp3(){return`<p class="hint">Turns your project into an MP3: clip sound, music, voiceover and effects mixed together. Choose what is included under “What plays” in 🎵 Music.</p><div class="chips">${B('🎧 Download MP3 of this project','mp3','','pri')}</div>
   <h3>Convert a video file to MP3</h3><p class="hint">Pick any video on your phone and get its sound as an MP3. It is not added to your project.</p><div class="chips">${B('🎬 → 🎧 Pick a video','v2m')}</div>
   <h3>Cut a song</h3><p class="hint">Add the song in 🎵 Music, set “Track from” and “Track to”, then download the MP3.</p>`}
@@ -708,9 +857,9 @@ function pText(){if(S.selText&&S.selText.kind==='char')return pChar(S.selText);i
   return h+`<textarea data-o="text" data-k="text" rows="2">${esc(t.text)}</textarea><h3>Font</h3><div class="chips">${Object.keys(FONTS).map(f=>chip(f,'font',f,t.font===f)).join('')}</div>`+
   `<div class="row"><span>Colour</span><input type="color" data-o="text" data-k="color" value="${t.color}"><span style="width:auto">Box</span><input type="checkbox" data-o="text" data-k="bg" ${t.bg?'checked':''}><input type="color" data-o="text" data-k="bgc" value="${t.bgc}"></div>`+
   `<div class="row"><span>Outline</span><input type="checkbox" data-o="text" data-k="stroke" ${t.stroke?'checked':''}><input type="color" data-o="text" data-k="strokeC" value="${t.strokeC}"><span style="width:auto">3D</span><input type="checkbox" data-o="text" data-k="d3" ${t.d3?'checked':''}><input type="color" data-o="text" data-k="d3c" value="${t.d3c||'#7a1f1f'}"></div>`+
-  rng('Size','text','size',20,260,1,t.size,'n')+`<h3>Animation</h3><div class="chips">${TANIMS.map(a=>chip(a,'anim',a,t.anim===a)).join('')}</div>`+
+  rng('Size','text','size',20,260,1,t.size,'n')+rng('Rotate','text','rot',-180,180,1,t.rot||0,'n')+rng('Opacity','text','op',0,1,.05,t.op??1,'p100')+`<h3>Animation</h3><div class="chips">${TANIMS.map(a=>chip(a,'anim',a,t.anim===a)).join('')}</div>`+
   `<h3>Timing</h3>`+rng('Appears','text','start',0,T.toFixed(2),.05,t.start,'s')+rng('Disappears','text','end',0,T.toFixed(2),.05,t.end,'s')+
-  `<div class="chips">${B('Start at playhead','tStart')}${B('End at playhead','tEnd')}${B('Whole video','tAll')}</div><h3>Position</h3><div class="chips">${chip('Top','tPos',.15)}${chip('Middle','tPos',.5)}${chip('Bottom','tPos',.82)}</div><div class="chips">${B('⧉ Copy','dupText')}${B('🗑 Delete','delText')}</div>`}
+  `<div class="chips">${B('Start at playhead','tStart')}${B('End at playhead','tEnd')}${B('Whole video','tAll')}</div><h3>Position</h3><div class="chips">${chip('Top','tPos',.15)}${chip('Middle','tPos',.5)}${chip('Bottom','tPos',.82)}</div><div class="chips">${B('⧉ Copy','dupText')}${B('🗑 Delete','delText')}${B('⬆ Bring forward','layUp')}${B('⬇ Send back','layDown')}${B('◆ Keyframes','goTool','keys')}</div>`}
 function pChar(t){const T=Math.max(total(),t.end,1);return`<h3>Character</h3><div class="chips">${CHARS.map(c=>chip(c,'charType',c,t.char===c)).join('')}</div><h3>Action</h3><div class="chips">${CACT.map(a=>chip(a,'charAct',a,t.act===a)).join('')}</div>`+
   `<div class="row"><span>Colour</span><input type="color" data-o="text" data-k="color" value="${t.color}"><span style="width:auto">Mouth moves with sound</span><input type="checkbox" data-o="text" data-k="lip" ${t.lip?'checked':''}></div>`+rng('Size','text','size',30,260,1,t.size,'n')+
   `<h3>Speech bubble</h3><textarea data-o="text" data-k="say" rows="1" placeholder="What should it say?">${esc(t.say||'')}</textarea><h3>Timing</h3>`+rng('Appears','text','start',0,T.toFixed(2),.05,t.start,'s')+rng('Disappears','text','end',0,T.toFixed(2),.05,t.end,'s')+
@@ -749,18 +898,18 @@ function pCreate(){const c=S.sel;let h=`<h3>😂 Meme or scene from your idea</h
 /* the tool strip: [id, icon, label, panel, needs a selected clip] */
 const TOOLS=[['media','➕','Add · Merge',pMedia],['canvas','🖼️','Canvas',pFormat],['trim','✂️','Trim · Cut',pTrim,1],['split','🔪','Split',pSplit,1],['speed','⏩','Speed',pSpeed,1],['volume','🔊','Volume',pVolume,1],
   ['audio','🎵','Music',pAudio],['text','🔤','Text',pText],['sticker','😀','Sticker',pSticker],['fx','🎨','Filter',pFilter,1],['adjust','🎛️','Adjust',pAdjust,1],['effects','✨','Effects',pEffects,1],
-  ['motion','🎬','Animate',pMotion,1],['trans','⋈','Transition',pTrans,1],['crop','⬚','Crop · Rotate',pCrop,1],['reverse','⏪','Reverse',pReverse,1],['pip','🧩','PIP · Overlay',pPip],
-  ['photo','📷','Photo · Collage',pPhoto],['create','🪄','Memes · AI',pCreate],['mp3','🎧','MP3',pMp3],['export','⬇️','Export',pExport]];
+  ['motion','🎬','Animate',pMotion,1],['trans','⋈','Transition',pTrans,1],['crop','⬚','Crop · Rotate',pCrop,1],['reverse','⏪','Reverse',pReverse,1],['pip','🧩','PIP · Overlay',pPip],['cutout','🧍','AI Background',pCut,1],['keys','◆','Keyframes',pKeys],['caps','💬','Auto Captions',pCaps],
+  ['photoed','🖌️','Photo Editor',null],['photo','📷','Photo · Collage',pPhoto],['create','🪄','Memes · AI',pCreate],['mp3','🎧','MP3',pMp3],['export','⬇️','Export',pExport]];
 const TOOL=Object.fromEntries(TOOLS.map(t=>[t[0],t]));
 tabs.innerHTML=TOOLS.map(([k,i,l])=>`<button data-tab="${k}"><i>${i}</i>${l}</button>`).join('');
-tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=S.tab===b.dataset.tab?null:b.dataset.tab;renderPanel()};
+tabs.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab==='photoed'){openPhotoEditor();return}S.tab=S.tab===b.dataset.tab?null:b.dataset.tab;renderPanel()};
 let lastTab='';
 function renderPanel(){tabs.querySelectorAll('button').forEach(b=>{const t=TOOL[b.dataset.tab],on=b.dataset.tab===S.tab;b.classList.toggle('on',on);b.classList.toggle('off',!!(t[4]&&!S.sel));if(on&&lastTab!==S.tab)b.scrollIntoView({inline:'nearest',block:'nearest'})});
-  const t=TOOL[S.tab];if(!t){S.tab=null;panel.classList.add('closed');panel.innerHTML='';lastTab='';return}
+  const t=TOOL[S.tab];if(!t||!t[3]){S.tab=null;panel.classList.add('closed');panel.innerHTML='';lastTab='';return}
   panel.classList.remove('closed');const st=panel.scrollTop;
   panel.innerHTML=`<div class="phd"><b>${t[1]} ${t[2]}</b><button class="done" data-act="closeTool" aria-label="Done">✓</button></div>`+(t[4]&&!S.sel?noSel+B('+ Add media','add'):t[3]());
   if(lastTab===S.tab)panel.scrollTop=st;lastTab=S.tab}
-function renderTL(){tl.innerHTML=S.clips.map((c,i)=>`<div class="clip${c===S.sel?' sel':''}" data-i="${i}" style="width:${Math.round(clamp(clen(c)*22,56,240))}px;background-image:url(${c.thumb})"><span>${c.kind==='image'?'🖼 ':c.kind==='gen'?'🪄 ':''}${fmt(clen(c))}${c.speed!=1?' · '+(+c.speed).toFixed(2).replace(/\.?0+$/,'')+'×':''}</span>${i<S.clips.length-1&&c.tr!=='None'?'<em>⋈</em>':''}</div>`).join('')+`<button class="addc" data-add>+</button>`;
+function renderTL(){const lay=!!S.layers;tl.style.display=lay?'none':'';$('#txtrow').style.display=lay?'none':'';renderLayers();if(lay)return;tl.innerHTML=S.clips.map((c,i)=>`<div class="clip${c===S.sel?' sel':''}" data-i="${i}" style="width:${Math.round(clamp(clen(c)*22,56,240))}px;background-image:url(${c.thumb})"><span>${c.kind==='image'?'🖼 ':c.kind==='gen'?'🪄 ':''}${fmt(clen(c))}${c.speed!=1?' · '+(+c.speed).toFixed(2).replace(/\.?0+$/,'')+'×':''}</span>${i<S.clips.length-1&&c.tr!=='None'?'<em>⋈</em>':''}</div>`).join('')+`<button class="addc" data-add>+</button>`;
   $('#txtrow').innerHTML=S.audios.map(a=>`<div class="tchip au" data-a="1">${a.kind==='voice'?'🎙':'🎵'} ${esc(a.name)}</div>`).join('')+S.texts.map(t=>`<div class="tchip${t===S.selText?' sel':''}" data-t="${t.id}">${t.kind==='pip'?'🧩 '+esc(t.name):t.kind==='char'?(t.char==='Emoji'?t.emo:'🙂')+' '+(t.char==='Emoji'?'':t.char):'T · '+esc(t.text)}</div>`).join('')}
 function renderAll(){renderTL();renderPanel();if(!S.playing)showFrame(S.t);else updTime();autosave()}
 
@@ -795,6 +944,16 @@ const A={
   resetAdj(){push();Object.assign(S.sel,{bri:100,con:100,sat:100,...ADJ0})},
   adjAll(){push();const s=S.sel;S.clips.forEach(c=>ADJK.forEach(k=>c[k]=s[k]??(k in ADJ0?0:100)));toast('Adjustments copied to all clips')},
   closeTool(){S.tab=null},goTool:v=>{S.tab=v},
+  kfAdd(){const o=kfTarget();if(!o)return;push();upsertKF(o,kfLocal(o));toast('◆ Keyframe added. Move the playhead, change something, and it animates.')},
+  kfClear(){const o=kfTarget();push();o.kf=[]},kfDel:v=>{const o=kfTarget();push();o.kf=o.kf.filter((_,i)=>i!=v)},
+  kfGo:v=>{const o=kfTarget(),k=o.kf[+v];S.t=(isClip(o)?startOf(S.clips.indexOf(o)):o.start)+k.t+.001},
+  bgr:v=>{const o=cutTarget();if(!o)return;push();o.bgr=v;if(v!=='none')needSeg(true);if(v==='photo'&&!o.bgrEl)bgrIn.click()},bgrPick:()=>bgrIn.click(),
+  capGo:()=>autoCaptions(),capLang:v=>{S.capLang=v},capQ:v=>{S.capQ=v},
+  capStyle:v=>{push();S.texts.forEach(t=>{if(t.cap)Object.assign(t,CAPST[v])})},capPos:v=>{push();S.texts.forEach(t=>{if(t.cap){t.y=+v;t.x=.5}})},
+  capDel(){push();S.texts=S.texts.filter(t=>!t.cap);if(S.selText&&S.selText.cap)S.selText=null},
+  layUp(){const i=S.texts.indexOf(S.selText);if(i>-1&&i<S.texts.length-1){push();[S.texts[i],S.texts[i+1]]=[S.texts[i+1],S.texts[i]]}},
+  layDown(){const i=S.texts.indexOf(S.selText);if(i>0){push();[S.texts[i],S.texts[i-1]]=[S.texts[i-1],S.texts[i]]}},
+  photoEd:()=>openPhotoEditor(),
   cutMode:v=>{S.cutMode=v},
   cutMid(){const c=S.sel,a=Math.min(S.cutA,S.cutB),b=Math.max(S.cutA,S.cutB);if(b-a<.1){note('Choose a longer part to remove');return}
     if(a-c.start<.1&&c.end-b<.1){note('That is the whole clip. Use Delete in 🔪 Split instead.');return}push();const i=S.clips.indexOf(c);
@@ -861,17 +1020,22 @@ panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.datase
   if(on==='clip'&&['start','end','speed'].includes(k)){if(S.playing)pause();renderTL();const i=S.clips.indexOf(o);S.t=k==='end'?startOf(i)+clen(o)-.05:startOf(i)}
   if(on==='text'&&(k==='start'||k==='end')){if(S.playing)pause();S.t=o[k]}
   if(on==='AI'){saveAI();return}
+  if(on==='clip'||on==='text')autoKF(o,k);
   if(on==='clip'&&(k==='c1'||k==='c2')){o.thumb=genThumb(o);renderTL()}
   if(on==='text'&&k==='text')renderTL();
   if(!S.playing)showFrame(S.t);else updTime();autosave()});
 
 /* ---------- timeline, controls, canvas drag ---------- */
-tl.onclick=e=>{if(e.target.closest('[data-add]'))return fileIn.click();const d=e.target.closest('.clip');if(!d)return;if(S.playing)pause();const i=+d.dataset.i;S.sel=S.clips[i];S.t=startOf(i)+.01;if(S.sel.kind==='gen')S.tab='create';renderAll()};
+tl.onclick=e=>{if(e.target.closest('[data-add]'))return fileIn.click();const d=e.target.closest('.clip');if(!d)return;if(S.playing)pause();const i=+d.dataset.i;S.sel=S.clips[i];S.selText=null;S.t=startOf(i)+.01;if(S.sel.kind==='gen')S.tab='create';renderAll()};
 $('#txtrow').onclick=e=>{const tc=e.target.closest('[data-t]');if(tc){if(S.playing)pause();S.selText=S.texts.find(t=>t.id==tc.dataset.t);S.t=S.selText.start+.01;S.tab=S.selText.kind==='pip'?'pip':'text';renderAll()}else if(e.target.closest('[data-a]')){S.tab='audio';renderPanel()}};
 playb.onclick=()=>S.playing?pause():play();
 scrub.oninput=()=>{if(S.playing)pause();showFrame(+scrub.value)};
 $('#undoB').onclick=()=>{undo();renderAll()};
 $('#redoB').onclick=()=>{redo();renderAll()};
+const layB=$('#layB');try{S.layers=localStorage.getItem('chal_layers')==='1'}catch(e){}layB.setAttribute('aria-pressed',S.layers);
+layB.onclick=()=>{S.layers=!S.layers;layB.setAttribute('aria-pressed',S.layers);layB.classList.toggle('pri',S.layers);try{localStorage.setItem('chal_layers',S.layers?'1':'0')}catch(e){}renderTL()};layB.classList.toggle('pri',!!S.layers);initLayers();
+const bgrIn=$('#bgrIn');bgrIn.onchange=async()=>{const f=bgrIn.files[0];bgrIn.value='';const o=cutTarget();if(!f||!o)return;try{const img=await loadImage(URL.createObjectURL(f)),fid=newFid();DB.put('files',fid,f).catch(()=>{});push();o.bgrEl=img;o.bgrFid=fid;o.bgr='photo';needSeg();renderAll()}catch(e){note('Could not open that photo')}};
+function openPhotoEditor(){if(S.playing)pause();saveNow();location.href='photo.html'}
 const pipIn=$('#pipIn'),colIn=$('#colIn'),v2mIn=$('#v2mIn');
 pipIn.onchange=()=>{const f=pipIn.files[0];pipIn.value='';if(f)addPip(f)};
 colIn.onchange=()=>{const fs=[...colIn.files];colIn.value='';if(fs.length)makeCollage(fs)};
@@ -883,12 +1047,13 @@ let drag=null,downAt=null;
 const cpos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
 cv.addEventListener('pointerdown',e=>{const p=cpos(e),pad=W*.03;downAt=p;const hit=[...S.texts].reverse().find(t=>t._box&&p.x>=t._box[0]-pad&&p.x<=t._box[0]+t._box[2]+pad&&p.y>=t._box[1]-pad&&p.y<=t._box[1]+t._box[3]+pad);
   if(hit){if(S.playing)pause();mark();S.selText=hit;drag={t:hit,dx:p.x-hit.x*W,dy:p.y-hit.y*H};cv.setPointerCapture(e.pointerId);S.tab=hit.kind==='pip'?'pip':'text';renderTL();renderPanel()}});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const p=cpos(e);drag.t.x=clamp((p.x-drag.dx)/W,0,1);drag.t.y=clamp((p.y-drag.dy)/H,0,1);draw()});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=cpos(e);drag.t.x=clamp((p.x-drag.dx)/W,0,1);drag.t.y=clamp((p.y-drag.dy)/H,0,1);autoKF(drag.t,'x');draw()});
 cv.addEventListener('pointerup',e=>{const p=cpos(e);if(drag)autosave();else if(downAt&&Math.hypot(p.x-downAt.x,p.y-downAt.y)<W*.02)S.playing?pause():play();drag=null;downAt=null});
 document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();S.playing?pause():play()}});
 
 setSize();renderAll();
-(async()=>{try{const p=await DB.get('proj','current');if(p&&p.clips&&p.clips.length){showOv('Continue your last project?',`${p.clips.length} clip(s) saved on this phone.`,false);$('#ovA').append(btn('Continue',()=>loadProject(p),'btn pri'),btn('Start new',()=>{hideOv();newProject()}))}}catch(e){}})();
+(async()=>{const inbox=await readInbox().catch(()=>[]);try{const p=await DB.get('proj','current');if(p&&p.clips&&p.clips.length){showOv('Continue your last project?',`${p.clips.length} clip(s) saved on this phone.`,false);$('#ovA').append(btn('Continue',async()=>{await loadProject(p);addInbox(inbox)},'btn pri'),btn('Start new',async()=>{hideOv();await newProject();addInbox(inbox)}));return}}catch(e){}addInbox(inbox)})();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')readInbox().then(addInbox)});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
