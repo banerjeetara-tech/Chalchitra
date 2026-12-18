@@ -865,15 +865,21 @@ function cancelCollage(){S.collage=null;closeSheet();if(S.base){showEditor();sho
 
 /* ---------- Save ---------- */
 function openSave(){const O=S.saveOpt||(S.saveOpt={fmt:'jpg',q:92,size:'orig'});S.tool=null;S.saving=true;
-  openSheet('Save','Choose the file type and size, then tap Save photo.',{onOk:doSave,onX:()=>{S.saving=false;closeSheet()}});S.saving=true;$('#bCmp').classList.add('hide');$('#bNew').classList.add('hide');
-  const el=$('#shB');el.innerHTML='';const draw=()=>{el.innerHTML='';const transparent=S.edits.some(o=>(o.t==='bg'&&o.fill==='none')||(o.t==='frame'&&o.k==='round'&&(!o.color||o.color==='none')));
-    el.append(seg([['jpg','JPG (smaller)'],['png','PNG (best quality)']],O.fmt,v=>{O.fmt=v;draw()}));
+  /* one clear Save button; the file type and size wait under More options, with good defaults */
+  openSheet('Save','Your photo is ready. Tap Save photo.',{noOk:true,onX:()=>{S.saving=false;closeSheet()}});S.saving=true;$('#bCmp').classList.add('hide');$('#bNew').classList.add('hide');
+  const el=$('#shB');el.innerHTML='';const transparent=S.edits.some(o=>(o.t==='bg'&&o.fill==='none')||(o.t==='frame'&&o.k==='round'&&(!o.color||o.color==='none')));
+  if(!O.picked)O.fmt=transparent?'png':'jpg';/* see-through parts stay see-through unless the person picks a type */
+  const draw=()=>{el.innerHTML='';
+    el.append(h('div',{class:'row'},btn('Save photo','download',()=>doSave(),'pri')),h('div',{class:'gap'}),h('div',{class:'row'},btn('Use in video','film',()=>doSave('video'))));
+    if(O.fmt==='jpg'&&transparent)el.append(note('info','Your photo has see-through parts. JPG fills them with white; pick PNG under More options to keep them.'));
+    const more=btn(O.more?'Fewer options':'More options: file type and size',O.more?'x':'sliders',()=>{O.more=!O.more;draw();requestAnimationFrame(fit)},'ghost');more.setAttribute('aria-expanded',String(!!O.more));
+    el.append(h('div',{class:'row',style:'margin-top:6px;justify-content:center'},more));
+    if(!O.more)return;
+    el.append(seg([['jpg','JPG (smaller)'],['png','PNG (best quality)']],O.fmt,v=>{O.fmt=v;O.picked=true;draw()}));
     if(O.fmt==='jpg')el.append(slider({label:'Quality',min:50,max:100,val:O.q,def:92,fmt:v=>v+'%',on:v=>{O.q=v}}));
-    if(O.fmt==='jpg'&&transparent)el.append(note('info','Your photo has see-through parts. Pick PNG to keep them; JPG fills them with white.'));
-    const a=S.assets.get(S.base),mx=Math.max(S.committed.width,S.committed.height),sc=Math.max(a.cv.width,a.cv.height)/Math.max(srcW(pv(S.base)),srcH(pv(S.base)));
-    const hasResize=S.edits.some(o=>o.t==='resize'),fw=hasResize?S.edits.filter(o=>o.t==='resize').pop():null,ow=fw?fw.w:Math.round(S.committed.width*sc),oh=fw?fw.h:Math.round(S.committed.height*sc);
-    el.append(h('div',{class:'lbl'},'Size'),chips([['orig','Original · '+ow+'×'+oh],['2048','Large · 2048'],['1280','Medium · 1280']],O.size,v=>{O.size=v}));
-    el.append(h('div',{class:'row',style:'margin-top:4px'},btn('Save photo','download',doSave,'pri')),h('div',{class:'gap'}),h('div',{class:'row'},btn('Use in video','film',()=>doSave('video'))))};draw();requestAnimationFrame(fit)}
+    const a=S.assets.get(S.base),sc=Math.max(a.cv.width,a.cv.height)/Math.max(srcW(pv(S.base)),srcH(pv(S.base)));
+    const fw=S.edits.filter(o=>o.t==='resize').pop(),ow=fw?fw.w:Math.round(S.committed.width*sc),oh=fw?fw.h:Math.round(S.committed.height*sc);
+    el.append(h('div',{class:'lbl'},'Size'),chips([['orig','Original · '+ow+'×'+oh],['2048','Large · 2048'],['1280','Medium · 1280']],O.size,v=>{O.size=v}))};draw();requestAnimationFrame(fit)}
 async function renderFinal(){await S.ready;await prep(S.edits);const O=S.saveOpt||{fmt:'jpg',q:92,size:'orig'};let out=runOps(S.assets.get(S.base).cv,S.edits,{preview:false});
   if(O.size!=='orig'){const m=+O.size;if(Math.max(out.width,out.height)>m)out=fitCv(out,m)}
   if(O.fmt==='jpg'){const f=cvs(out.width,out.height),x=cx2(f);x.fillStyle='#fff';x.fillRect(0,0,f.width,f.height);x.drawImage(out,0,0);out=f}
