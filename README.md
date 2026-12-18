@@ -1,14 +1,23 @@
 # Chalchitra · Photo and video editor
 
-A free photo and video editor that runs in the browser on a phone or a computer. You can install it as an app. All editing happens on your device: nothing is uploaded.
+A free photo and video editor that runs in the browser on a phone or a computer. Nothing to install, no account, and nothing is uploaded: all editing happens on your device.
 
 It is made for people who have never used a photo or video editor. You pick what you want to make, and Chalchitra opens the right tools.
 
-## How it works
+**Open it here: https://banerjeetara-tech.github.io/Chalchitra/**
+
+## Put it on your phone
+
+- **Android:** open the link in Chrome, then tap **Add Chalchitra to your phone** at the bottom of the Home screen (or Chrome's menu ⋮ → **Add to Home screen**).
+- **iPhone:** open the link in Safari, tap **Share** (the square with an arrow), then **Add to Home Screen**.
+
+After that it opens like an app from your Home screen, and works offline.
+
+## How to use it
 
 1. **Pick a task** on the Home screen, for example "Edit a photo" or "Join videos".
 2. **Tap the tools at the bottom** of the screen. Each tool starts with one short line that says what it does.
-3. **Tap Save.**
+3. **Tap Save.** On a phone this opens the share menu, so you can keep it in your gallery or send it on WhatsApp. On a computer it goes to Downloads.
 
 The bar at the top always has **Home**, **Photo**, **Video** and **Pro**. The app is light by default; turn on **Dark mode** at the bottom of Home (or with the moon button on a computer).
 
@@ -20,15 +29,15 @@ The first screen. It asks "What do you want to make today?" and shows big cards:
 - **Videos:** Make a video · Join videos · Cut or trim a video · Photos to slideshow · Add music · Auto captions · Slow motion or speed up · Film looks for one clip
 - **Sound:** Get MP3 from a video
 
-Tap a card, choose your photos or videos, and the editor opens with that tool ready. If you were working on a video or a photo, a **Continue** card at the top takes you back to it.
+Tap a card, choose your photos or videos, and the editor opens with that tool ready. If you were working on a video or a photo, a **Continue** card at the top takes you back to it. At the bottom, **Need help?** answers the common questions.
 
 ## Photo
 
-The easy photo editor (`quick.html`): filters, crop, light and colour, text, stickers, drawing, smoothing skin, blur, removing the background, frames, collages and resizing. **Use in video** sends a photo to Video.
+The easy photo editor (`quick.html`): filters, crop, light and colour, text, stickers, drawing, smoothing skin, blur, removing the background, frames, collages and resizing. No photo handy? **Try a sample** opens a demo photo. **Save** has one button; the file type and size are under **More options** if you ever need them. **Use in video** sends a photo to Video.
 
 ## Video
 
-The video editor (`studio.html`), with one simple tool strip at the bottom like InShot: scroll it sideways, tap a tool, tap ✓ when done. New clips show the whole picture on a blurred background; pick "Fill the screen" in Crop to fill the frame instead.
+The video editor (`studio.html`), with one simple tool strip at the bottom: scroll it sideways, tap a tool, tap ✓ when done. New clips show the whole picture on a blurred background; pick "Fill the screen" in Crop to fill the frame instead.
 
 - Join many videos and photos into one video; trim, cut, split, speed up or slow down, reverse.
 - **Freeze** (on the bottom bar): the video plays, stops still on the moment you pick, then plays on. Choose how long it stops (1, 2, 3 or 5 seconds, or any length up to 10 s) and a style: Still, Flash or Push in.
@@ -47,6 +56,20 @@ For when you want more control. Tap **Pro** at the top right:
 - **Pro photo (colour grading):** the full Vignette editor, with a GPU pipeline. It has a Simple mode (filters, light, colour, effects, crop, frame) and **All tools**: tone curves, colour mixer, grading wheels, masks (brush, gradient, sky, subject), film grain, glow, dark edges, light leaks, RAW photos (FlashRaw decoder in `lib/flashraw`), a library with ratings, and saving for Instagram.
 - **Film looks for a clip:** the same filters and film effects on one video, with speed parts, freeze frames, trim, text, music, and Reel, Story or WhatsApp Status shapes. It can also turn edited photos into a short video. Pick several videos there and they open in Video to be joined.
 
+## Help
+
+**Where do my saved photos and videos go?** On a phone, Save opens the share menu: pick your gallery, Files or WhatsApp. On a computer they go to Downloads.
+
+**Is anything uploaded?** No. Your photos and videos are edited on your device. A few tools (auto captions, background removal, MP3) download a helper the first time you use them.
+
+**Auto captions are slow the first time.** The speech helper downloads once (about 65 MB). Use Wi-Fi the first time; after that it works offline.
+
+**I lost my work.** Tap **Home**: a **Continue** card at the top takes you back to your last photo or video. Work is kept on that phone or computer only, and clearing the browser's data removes it.
+
+**Something looks stuck.** Close the app fully and open it again; your work is kept. Very long or 4K videos can be too big for some phones: save at 720p.
+
+**Pro photo says it runs in a simpler mode.** That phone or browser can't run the full Pro engine, so masks and some effects are missing there. Photo and Video work as usual.
+
 ## Links
 
 `#home`, `#photo` (also `#easy`), `#video` (also `#studio`), `#pro-photo` and `#film-looks` open that part of the app. A shared photo recipe link opens Pro photo.
@@ -64,4 +87,10 @@ For when you want more control. Tap **Pro** at the top right:
 | `lib/flashraw/` | RAW decoder (MIT licence) |
 | `sw.js`, `manifest.json` | Offline use and install |
 
-Serve the folder over HTTPS (for example GitHub Pages) and choose **Add to Home screen** on a phone.
+## For the owner: publishing changes
+
+The app is published with GitHub Pages from the `main` branch. Whenever a change is merged into `main`, the site at the link above updates by itself, usually within a couple of minutes. People who already use it get the new version the next time they open it.
+
+There is nothing to build or install: the folder is the app. To try it on a computer, open a terminal in this folder, run `python3 -m http.server 8000`, and visit `http://localhost:8000`. (Opening `index.html` straight from the file system does not work properly, because browsers block parts of it there.)
+
+When you change any file, also raise the number in `const C = 'chalchitra-v…'` at the top of `sw.js`, so phones throw away the old offline copy.

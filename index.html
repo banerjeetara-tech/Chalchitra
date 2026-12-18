@@ -1317,6 +1317,14 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .hsw{width:48px;height:28px;border-radius:999px;background:var(--ln2);position:relative;flex:none;transition:background .2s}
 .hsw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 .hsw.on{background:var(--ac)}.hsw.on::after{transform:translateX(20px)}
+.hhelp{background:var(--card);border:1px solid var(--ln);border-radius:16px;box-shadow:var(--sh1);padding:12px 14px 6px}
+.hhelp .hhead{font-size:14px;font-weight:600;color:var(--t1);margin-bottom:4px}
+.hqa{border-top:1px solid var(--ln)}.hqa:first-of-type{border-top:0}
+.hqa summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;cursor:pointer;font-size:14px;color:var(--t1)}
+.hqa summary::-webkit-details-marker{display:none}
+.hqa summary svg{width:18px;height:18px;flex:none;color:var(--t3);transition:transform .15s}.hqa[open] summary svg{transform:rotate(180deg)}
+.hqa p{margin:0 0 12px;font-size:13.5px;line-height:1.5;color:var(--t2)}
+.hsteps-ol{margin:0;padding-left:20px;line-height:1.6}.hsteps-ol li{margin:4px 0}
 .hpriv{display:flex;align-items:center;gap:10px;justify-content:center;font-size:13px;color:var(--t3);padding:8px 0}
 .hpriv svg{width:18px;height:18px}
 @media (min-width:700px){.hgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.hhero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px;padding:28px}.hhero .hill{order:2;max-height:220px}.hhero h1{font-size:30px}}
@@ -9340,7 +9348,6 @@ function boot() {
     const saved = lsGet(SEC_KEY), first = HASH[H] || (/^(r[0-9u]-|p-)/.test(H) ? 'photo' : SECS.includes(saved) ? saved : 'home');
     const go = () => setSec(first, true);   // video.js loads after this script
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true }); else go(); }
-  if (!GL) toast('This browser has no WebGL2: running the reduced canvas pipeline', 4200);
   // capabilities arrive later, or never; the page is complete without them
   const cl = window.claude;
   if (cl && typeof cl.use === 'function') {
@@ -9396,6 +9403,10 @@ function setSec(sec, quiet) {
   if (was === 'video' && sec !== 'video' && window.ChalVideo) ChalVideo.hide();
   if (sec === 'video') { if (window.ChalVideo) ChalVideo.show(); else toast('Video could not load in this browser'); }
   if (sec === 'photo' && was !== 'photo') { layout(); invalidate(0); }
+  // Pro photo on a device without WebGL2 runs a simpler engine: say so once, in plain words, only where it matters
+  if (sec === 'photo' && !GL && !setSec.basicSaid) { setSec.basicSaid = true; toast('Pro photo runs in a simpler mode on this device. Masks and some effects are not available.', 5200); }
+  // the Pro photo editor stays loaded behind the other sections: keep screen readers and the Tab key out of it there
+  { const m = $('#main'); if (m) m.inert = sec !== 'photo'; }
   if (sec === 'home') renderHome();
   lsSet(SEC_KEY, sec);
 }
@@ -9470,8 +9481,7 @@ function buildHome() {
   const hero = el('div', 'hhero');
   const txt = el('div', 'htext');
   txt.innerHTML = `<div class="hbrand"><svg viewBox="0 0 512 512" aria-hidden="true"><rect x="40" y="96" width="432" height="320" rx="72" fill="#2f6bff"/><path fill="#fff" d="M216 186c0-10 11-16 19-11l104 66c8 5 8 17 0 22l-104 66c-8 5-19-1-19-11z"/></svg><span>Chal<b>chitra</b></span></div><h1>What do you want to make today?</h1><p>Tap a task below. We open the right tools for you, and you can change anything later.</p>`;
-  const th = el('button', 'htheme'); th.type = 'button'; th.id = 'h-theme'; th.onclick = () => $('#b-theme').click();
-  hero.innerHTML = HOME_ART; hero.append(txt, th);
+  hero.innerHTML = HOME_ART; hero.append(txt);
   const cont = el('div', 'hcont'); cont.id = 'h-cont';
   const steps = el('div', 'hsteps'); steps.setAttribute('aria-label', 'How it works');
   steps.innerHTML = `<div class="hhead">How it works</div><div class="hstep"><i>1</i>Pick a task</div><div class="hstep"><i>2</i>Tap the tools at the bottom</div><div class="hstep"><i>3</i>Tap Save</div>`;
@@ -9497,8 +9507,36 @@ function buildHome() {
   set.innerHTML = `<span class="hic">${hsvg('moon')}</span><span class="htx"><b>Dark mode</b><small>Easier on the eyes at night</small></span><span class="hsw"></span>`;
   set.onclick = () => $('#b-theme').click();
   const priv = el('div', 'hpriv'); priv.innerHTML = `${hsvg('lock')}<span>Your photos and videos stay on this phone. Nothing is uploaded.</span>`;
-  foot.append(set, priv); w.appendChild(foot);
-  root.appendChild(w); syncHomeTheme();
+  const inst = el('button', 'hset'); inst.type = 'button'; inst.id = 'h-install'; inst.hidden = true;
+  inst.innerHTML = `<span class="hic">${hsvg('plus')}</span><span class="htx"><b>Add Chalchitra to your phone</b><small>Opens like an app from your Home screen, even offline</small></span>`;
+  inst.onclick = installApp;
+  foot.append(inst, set, helpBox(), priv); w.appendChild(foot);
+  root.appendChild(w); syncHomeTheme(); syncInstall();
+}
+// ---- install as an app: one tap on Android, simple steps on iPhone; hidden once it is installed ---------------------
+let installEvt = null;
+const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; syncInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; syncInstall(); toast('Chalchitra is on your Home screen now'); });
+function syncInstall() { const b = $('#h-install'); if (b) b.hidden = standalone() || !(installEvt || isIOS()); }
+function installApp() {
+  if (installEvt) { const e = installEvt; installEvt = null; e.prompt(); (e.userChoice || Promise.resolve()).then(() => syncInstall(), () => syncInstall()); return; }
+  const b = el('div'); b.innerHTML = '<ol class="hsteps-ol"><li>Tap the <b>Share</b> button at the bottom of Safari (the square with an arrow).</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>';
+  openDialog('Add Chalchitra to your iPhone', b);
+}
+// ---- help: the questions people ask most, answered in a line each ----------------------------------------------
+function helpBox() {
+  const box = el('div', 'hhelp'); box.appendChild(el('div', 'hhead', 'Need help?'));
+  const QA = [
+    ['Where do my saved photos and videos go?', 'On a phone, Save opens the share menu, so you can keep it in your gallery or send it on WhatsApp. On a computer it goes to Downloads.'],
+    ['Is anything uploaded?', 'No. Your photos and videos are edited on your phone or computer. A few tools, like auto captions and background removal, download a helper the first time you use them.'],
+    ['Auto captions are slow the first time', 'The speech helper downloads once (about 65 MB). Use Wi-Fi the first time; after that it works offline.'],
+    ['I lost my work', 'Tap Home: a Continue card at the top takes you back to your last photo or video. Work is kept on this device only.'],
+    ['Something looks stuck', 'Close the app fully and open it again. Your work is kept. Very long or 4K videos can be too big for some phones: try 720p when saving.']
+  ];
+  for (const [q, a] of QA) { const d = el('details', 'hqa'); const s = el('summary'); s.append(el('span', null, q)); s.insertAdjacentHTML('beforeend', hsvg('chevd')); d.append(s, el('p', null, a)); box.appendChild(d); }
+  return box;
 }
 function syncHomeTheme() {
   const dark = appEl.dataset.theme === 'dark';
