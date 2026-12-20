@@ -622,13 +622,85 @@ function onsets(x,sr){const hop=Math.round(sr/50),n=Math.floor(x.length/hop),o=n
   for(let f=0;f<n;f++){let e=0;for(let i=f*hop;i<(f+1)*hop;i++)e+=x[i]*x[i];e=Math.log(e/hop+1e-6);o[f]=Math.max(0,e-prev);prev=e}
   let m=0;for(const v of o)m+=v;m/=n||1;let sd=0;for(let i=0;i<n;i++){o[i]-=m;sd+=o[i]*o[i]}sd=Math.sqrt(sd/(n||1))||1;for(let i=0;i<n;i++)o[i]/=sd;return o}
 async function syncSong(a){const c=voiceClip();if(!c){note('Add your video first');return}showOv('Lining up the song with your video…','Comparing the beats and words. This stays on your phone.');
-  try{const v=await monoOf(await DB.get('files',c.fid),c.start,c.end),m=await monoOf(await trackBlob(a),0,0),cv=onsets(down(v.x,v.sr,11025),11025),sv=onsets(down(m.x,m.sr,11025),11025),M=Math.min(cv.length,1500),cc=[];
+  try{const v=await monoOf(await DB.get('files',c.fid),c.start,c.end),m=await monoOf(a.ai?await DB.get('files',a.ai.src):await trackBlob(a),0,0),cv=onsets(down(v.x,v.sr,11025),11025),sv=onsets(down(m.x,m.sr,11025),11025),M=Math.min(cv.length,1500),cc=[];
     for(let o=0;o+M<=sv.length;o++){let s=0;for(let i=0;i<M;i++)s+=cv[i]*sv[o+i];cc.push(s/M);if(o%500===0){$('#ovBar').style.width=(o/sv.length*100)+'%';await tick0()}}
     if(!cc.length){note('The song is shorter than your video','Use a longer version of the song, or set “Track from” yourself.');return}
     let bi=0;for(let i=1;i<cc.length;i++)if(cc[i]>cc[bi])bi=i;const mean=cc.reduce((p,q)=>p+q,0)/cc.length,sd=Math.sqrt(cc.reduce((p,q)=>p+(q-mean)**2,0)/cc.length)||1,z=(cc[bi]-mean)/sd;
     push();const i=S.clips.indexOf(c);Object.assign(a,{at:startOf(i),off:bi/50,to:Math.min(m.x.length/m.sr,bi/50+clen(c)),loop:false,g:c.id,lock:{cs:c.start,off:bi/50}});a.el.loop=false;
     note(z>5?'Song lined up with your video 🔗':'Lined up as well as possible',`The song now starts at ${fmt(bi/50)} of the song, under clip ${i+1}.`+(z>5?'':' The match was not certain: play it, and move “Track from” a little if it sounds off.'));S.t=a.at;renderAll()}
   catch(e){note('Could not read the sound',e&&e.message||'')}}
+
+/* ---------- AI vocal remover (works on mono songs too) ----------
+   Kim Vocal 2, an MDX-Net model by KimberleyJensen, distributed with Ultimate Vocal Remover (UVR, by Anjok07 and aufr33),
+   free to use by its author's permission. It is downloaded once (67 MB) from a byte-for-byte mirror of the UVR release,
+   pinned to one version, and runs on the phone with ONNX Runtime Web. The song is cut into 6-second pieces; each piece is
+   turned into a spectrogram (7680-point STFT), the model finds the singer in it, and the singer is turned back into sound.
+   The music is the song minus the singer. */
+const SEP_MODEL='https://huggingface.co/aaatmy/uvr-mdx-net-onnx/resolve/1d1cf7c799e578a6ba1167c6ecbb010fe4c92649/Kim_Vocal_2.onnx',SEP_MB=67,SEP_COMP=1.009;
+const SEP_SRC=`import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.all.min.mjs';
+ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/';ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
+const NF=7680,HOP=1024,DF=3072,DT=256,NB=NF/2+1,CH=HOP*(DT-1),TRIM=NF/2,GEN=CH-2*TRIM;
+function plan(N){const f=[];let n=N;for(const r of[4,2,3,5])while(n%r===0){f.push(r);n/=r}const c=new Float64Array(N),s=new Float64Array(N);for(let i=0;i<N;i++){c[i]=Math.cos(2*Math.PI*i/N);s[i]=-Math.sin(2*Math.PI*i/N)}return{N,f,c,s,tr:new Float64Array(8),ti:new Float64Array(8)}}
+function fft(P,xr,xi,io,st,n,yr,yi,oo,fi){if(n===1){yr[oo]=xr[io];yi[oo]=xi[io];return}const r=P.f[fi],m=n/r,N=P.N,tw=N/n,c=P.c,s=P.s,tr=P.tr,ti=P.ti;
+  for(let j=0;j<r;j++)fft(P,xr,xi,io+j*st,st*r,m,yr,yi,oo+j*m,fi+1);
+  for(let k=0;k<m;k++){for(let j=0;j<r;j++){const p=oo+j*m+k,a=yr[p],b=yi[p],e=(j*k*tw)%N;tr[j]=a*c[e]-b*s[e];ti[j]=a*s[e]+b*c[e]}
+    for(let q=0;q<r;q++){let sr=0,si=0;for(let j=0;j<r;j++){const e=((j*q)%r)*(N/r);sr+=tr[j]*c[e]-ti[j]*s[e];si+=tr[j]*s[e]+ti[j]*c[e]}yr[oo+k+q*m]=sr;yi[oo+k+q*m]=si}}}
+const P=plan(NF),WIN=new Float64Array(NF).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/NF)),xr=new Float64Array(NF),xi=new Float64Array(NF),yr=new Float64Array(NF),yi=new Float64Array(NF);
+self.fftTest=(a,b)=>{const o1=new Float64Array(a.length),o2=new Float64Array(a.length);fft(plan(a.length),a,b,0,1,a.length,o1,o2,0,0);return[o1,o2]};
+/* one piece of stereo sound -> [4, DF, DT] spectrogram, like torch.stft(center=True, reflect padding) */
+function stft(L,R,out){const pad=NF/2,len=L.length;for(let ch=0;ch<2;ch++){const x=ch?R:L;
+  for(let t=0;t<DT;t++){for(let i=0;i<NF;i++){let j=t*HOP+i-pad;if(j<0)j=-j;else if(j>=len)j=2*(len-1)-j;xr[i]=x[j]*WIN[i];xi[i]=0}fft(P,xr,xi,0,1,NF,yr,yi,0,0);
+    const b0=(ch*2)*DF*DT,b1=(ch*2+1)*DF*DT;for(let f=0;f<DF;f++){out[b0+f*DT+t]=yr[f];out[b1+f*DT+t]=yi[f]}}}}
+/* [4, DF, DT] spectrogram -> stereo sound of CH samples, like torch.istft(center=True) */
+function istft(S){const outLen=HOP*(DT-1)+NF,res=[];for(let ch=0;ch<2;ch++){const o=new Float64Array(outLen),w=new Float64Array(outLen),b0=(ch*2)*DF*DT,b1=(ch*2+1)*DF*DT;
+  for(let t=0;t<DT;t++){xr.fill(0);xi.fill(0);for(let f=0;f<DF;f++){xr[f]=S[b0+f*DT+t];xi[f]=-S[b1+f*DT+t]}for(let f=1;f<NB-1;f++){xr[NF-f]=xr[f];xi[NF-f]=-xi[f]}
+    fft(P,xr,xi,0,1,NF,yr,yi,0,0);const o0=t*HOP;for(let i=0;i<NF;i++){o[o0+i]+=yr[i]/NF*WIN[i];w[o0+i]+=WIN[i]*WIN[i]}}
+  const y=new Float32Array(CH);for(let i=0;i<CH;i++){const k=i+NF/2;y[i]=w[k]>1e-10?o[k]/w[k]:0}res.push(y)}return res}
+self.stftTest=(L,R)=>{const s=new Float32Array(4*DF*DT);stft(L,R,s);return istft(s)};
+async function modelBytes(){let cache=null;try{cache=await caches.open('chalchitra-ai')}catch(e){}
+  if(cache){const hit=await cache.match('${SEP_MODEL}');if(hit)return new Uint8Array(await hit.arrayBuffer())}
+  const res=await fetch('${SEP_MODEL}');if(!res.ok)throw new Error('download failed ('+res.status+')');const total=+res.headers.get('content-length')||${SEP_MB}e6,rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;self.postMessage({type:'load',p:got/total})}
+  const blob=new Blob(parts);if(cache)try{await cache.put('${SEP_MODEL}',new Response(blob))}catch(e){}return new Uint8Array(await blob.arrayBuffer())}
+let sess=null,ep='';
+async function session(){if(sess)return sess;const bytes=await modelBytes();self.postMessage({type:'start'});
+  for(const e of(self.navigator&&navigator.gpu?['webgpu','wasm']:['wasm'])){try{sess=await ort.InferenceSession.create(bytes,{executionProviders:[e],graphOptimizationLevel:'all'});ep=e;break}catch(err){if(e==='wasm')throw err}}return sess}
+self.onmessage=async e=>{try{const{L,R}=e.data,s=await session(),n=L.length,pad=GEN-n%GEN,tot=n+pad+2*TRIM,mL=new Float32Array(tot),mR=new Float32Array(tot);mL.set(L,TRIM);mR.set(R,TRIM);
+  const vL=new Float32Array(n),vR=new Float32Array(n),spec=new Float32Array(4*DF*DT),pieces=(n+pad)/GEN;let k=0,t0=performance.now();
+  for(let i=0;i<n+pad;i+=GEN){stft(mL.subarray(i,i+CH),mR.subarray(i,i+CH),spec);const out=await s.run({[s.inputNames[0]]:new ort.Tensor('float32',spec,[1,4,DF,DT])});
+    const[a,b]=istft(out[s.outputNames[0]].data);for(let j=0;j<GEN&&i+j<n;j++){vL[i+j]=a[TRIM+j];vR[i+j]=b[TRIM+j]}
+    k++;self.postMessage({type:'run',p:k/pieces,left:(performance.now()-t0)/k*(pieces-k)/1000,ep})}
+  self.postMessage({type:'done',vL,vR},[vL.buffer,vR.buffer])}catch(err){self.postMessage({type:'error',message:String(err&&err.message||err)})}};`;
+let sepW=null;
+function sepWorker(){if(!sepW)sepW=new Worker(URL.createObjectURL(new Blob([SEP_SRC],{type:'text/javascript'})),{type:'module'});return sepW}
+/* separate the singer from the part [from, to] (seconds) of a song file; returns WAV blobs as long as the song up to `to`
+   (silent before `from`), so the track's own timing stays the same */
+function aiSeparate(blob,from,to){return new Promise(async(res,rej)=>{let b;try{b=await new OfflineAudioContext(2,1,44100).decodeAudioData(await blob.arrayBuffer())}catch(e){return rej(new Error('This song could not be opened on this phone.'))}
+  const sr=b.sampleRate,a=Math.floor(from*sr),e=Math.min(b.length,Math.ceil((to||b.duration)*sr)),L=b.getChannelData(0).slice(a,e),R=(b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)).slice(a,e);
+  const ML=L.slice(),MR=R.slice(),w=sepWorker();
+  w.onmessage=ev=>{const d=ev.data;
+    if(d.type==='load'){$('#ovT').textContent='Downloading the AI vocal remover…';$('#ovP').textContent=`One time only: about ${SEP_MB} MB, then it works offline. ${Math.round(d.p*100)}%`;$('#ovBar').style.width=(d.p*100)+'%'}
+    else if(d.type==='start'){$('#ovT').textContent='Separating the singer and the music…';$('#ovP').textContent='Starting the AI. Keep this screen open.';$('#ovBar').style.width='0'}
+    else if(d.type==='run'){$('#ovT').textContent='Separating the singer and the music…';$('#ovP').textContent=`About ${d.left<60?Math.max(1,Math.round(d.left))+' s':Math.round(d.left/60)+' min'} left. Keep this screen open. It runs on your phone${d.ep==='webgpu'?' (graphics chip)':''}.`;$('#ovBar').style.width=(d.p*100)+'%'}
+    else if(d.type==='error'){w.terminate();sepW=null;rej(new Error(d.message))}
+    else if(d.type==='done'){const n=a+d.vL.length,mk=()=>[new Float32Array(n),new Float32Array(n)],[v0,v1]=mk(),[i0,i1]=mk();
+      for(let i=0;i<d.vL.length;i++){v0[a+i]=d.vL[i];v1[a+i]=d.vR[i];i0[a+i]=ML[i]-d.vL[i]*SEP_COMP;i1[a+i]=MR[i]-d.vR[i]*SEP_COMP}
+      const wav=(l,r)=>{const o=new OfflineAudioContext(2,Math.max(1,n),sr).createBuffer(2,Math.max(1,n),sr);o.getChannelData(0).set(l);o.getChannelData(1).set(r);return toWav(o)};
+      w.terminate();sepW=null;res({vocals:wav(v0,v1),inst:wav(i0,i1)})}};
+  w.postMessage({L,R},[L.buffer,R.buffer])})}
+const AIP={inst:'🤖 AI: Music only (mute singer)',vocals:'🤖 AI: Singer only'};
+/* switch a song track to its AI music or singer part (made once per range, kept on the phone), or back to the original */
+async function setAiPart(a,p){const src=a.ai?a.ai.src:a.fid;
+  if(!p){if(a.ai){push();await swapTrackFile(a,a.ai.src);a.aiPart=null}return}
+  const from=a.off||0,to=a.to||a.el.duration||a.dur||0,ok=a.ai&&a.ai.v&&a.ai.from<=from+.05&&a.ai.to>=to-.05;
+  if(!ok){const long=to-from>45,first=!(await sepCached());
+    if(first||long){const go=await new Promise(r=>{showOv('Use the AI vocal remover?',(first?`It downloads once (about ${SEP_MB} MB, use Wi-Fi), then works offline on this phone. `:'')+`It takes a while: this part is ${fmt(to-from)} long, and the AI needs about 2 to 10 seconds for each second of song (faster on new phones). Keep the screen on.`+(long?' Tip: set “Track from” and “Track to”, or tap “Sync to my video”, so only the part you use is done.':''),false);$('#ovA').append(btn('Start',()=>r(true),'btn pri'),btn('Cancel',()=>{hideOv();r(false)}))});if(!go)return}
+    showOv('Separating the singer and the music…','Getting the song ready.');
+    try{const blob=await DB.get('files',src)||await(await fetch(a.el.src)).blob(),st=await aiSeparate(blob,from,to),v=newFid(),i=newFid();await DB.put('files',v,st.vocals);await DB.put('files',i,st.inst);a.ai={src,from,to,v,i}}
+    catch(e){note('The AI vocal remover could not run',(e&&e.message||'')+' It needs internet the first time. If the phone is low on memory, try a shorter part of the song.');return}}
+  push();await swapTrackFile(a,p==='inst'?a.ai.i:a.ai.v);a.aiPart=p;a.part='full';hideOv();toast(p==='inst'?'🎸 Singer removed by AI':'🎤 Music removed by AI')}
+async function swapTrackFile(a,fid){const blob=await DB.get('files',fid);if(!blob)return;const t=a.el.currentTime;a.el.pause();a.el.src=URL.createObjectURL(blob);a.fid=fid;await new Promise(r=>{a.el.onloadedmetadata=r;setTimeout(r,3000)});try{a.el.currentTime=t}catch(e){}}
+async function sepCached(){try{return!!(await(await caches.open('chalchitra-ai')).match(SEP_MODEL))}catch(e){return false}}
 
 /* ---------- sing and record: video, karaoke (sing over a song) and duet (sing beside another video) ----------
    The camera is drawn onto a canvas (with a look, and the duet partner above), and that canvas is recorded
@@ -1261,7 +1333,7 @@ function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B(
   `<h3>Moving bars that follow the sound</h3><div class="chips">${VIZ.map(v=>chip(v,'viz',v,S.viz===v)).join('')}<input type="color" data-o="S" data-k="vizC" value="${S.vizC}" aria-label="Colour"></div>`;
   if(!S.audios.length)return h+`<p class="hint">Singing over a song? Add the song (an MP3, or a video of it). Under the song you can mute the singer or the music, move it to your key with “Match my voice”, and line it up with “Sync to my video”. Music works on its own too: add a song and tap play. Your voice is recorded from the playhead while the video plays.</p>`;
   return h+`<h3>Your sound tracks</h3><div class="list">`+S.audios.map((a,i)=>`<div class="item"><div class="top"><b>${ic(a.kind==='voice'?'mic':'music')}${esc(a.name)}</b>${a.kind==='voice'?B('✨ Auto-tune','tuneTrack',i):''}${B(a.kind==='voice'?'Mark as music':'Mark as voice','swapKind',i)}${B('🗑','delAudio',i)}</div>`+rng('Volume','au'+i,'vol',0,1.5,.05,a.vol,'p100')+rng('Starts at','au'+i,'at',0,T,.05,a.at,'s')+
-   rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,(a.part||'full')===k)).join('')}</div>${a.kind==='music'&&!a.tune?`<div class="chips"><b style="font-size:13px">Key</b>${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}${B('🔗 Sync to my video','syncSong',i)}</div>`:''}`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
+   rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,!a.aiPart&&(a.part||'full')===k)).join('')}${!a.tune&&a.kind==='music'?Object.entries(AIP).map(([k,l])=>chip(l,'aipart',i+':'+k,a.aiPart===k)).join(''):''}</div>${a.kind==='music'&&!a.tune?`<p class="hint">The plain buttons work on stereo songs. For a mono song, or when the plain ones leave the singer in, use the 🤖 AI buttons.${a.aiPart&&a.ai&&(a.off<a.ai.from-.05||(a.to||1e9)>a.ai.to+.05)?' <b>You changed the part of the song: tap the AI button again to redo it.</b>':''}</p>`:''}${a.kind==='music'&&!a.tune?`<div class="chips"><b style="font-size:13px">Key</b>${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}${B('🔗 Sync to my video','syncSong',i)}</div>`:''}`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
    `<div class="row" style="flex-wrap:wrap"><span style="width:auto">Repeat</span><input type="checkbox" data-o="au${i}" data-k="loop" ${a.loop?'checked':''}><span style="width:auto">Fade in</span><input type="checkbox" data-o="au${i}" data-k="fadeIn" ${a.fadeIn?'checked':''}><span style="width:auto">Fade out</span><input type="checkbox" data-o="au${i}" data-k="fadeOut" ${a.fadeOut?'checked':''}>${a.kind==='music'?`<span style="width:auto">Quieter under voice</span><input type="checkbox" data-o="au${i}" data-k="duck" ${a.duck?'checked':''}>`:''}</div></div>`).join('')+'</div>'}
 function pFormat(){return`<h3>Shape of the video</h3><div class="chips">${[['9:16','9:16 Reels, Shorts, Status'],['1:1','1:1 Square'],['4:5','4:5 Instagram post'],['3:4','3:4'],['16:9','16:9 YouTube'],['4:3','4:3']].map(([k,l])=>chip(l,'ratio',k,S.ratio===k)).join('')}</div>`+
   `<h3>Background behind “Show the whole picture” clips</h3><div class="chips">${chip('Blurred video','bgMode','blur',S.bgMode==='blur')}${chip('Solid colour','bgMode','color',S.bgMode==='color')}<input type="color" data-o="S" data-k="bg" value="${S.bg}" aria-label="Background colour"></div>`}
@@ -1442,7 +1514,8 @@ const A={
   delAudio:v=>{push();const a=S.audios.splice(+v,1)[0];a.el.pause()},
   extract:extractAudio,mix:v=>{S.mix=v;if(!S.playing)play()},viz:v=>{S.viz=v;if(v!=='None'&&!S.playing)play()},
   semi:v=>{const[i,d]=v.split(':').map(Number);const a=S.audios[i];push();a.semi=clamp((a.semi||0)+d,-7,7);S.t=a.at;play()},matchKey:v=>matchKey(S.audios[+v]),syncSong:v=>syncSong(S.audios[+v]),
-  part:v=>{const[i,p]=v.split(':');const a=S.audios[+i];push();a.part=p;S.t=a.at;play()},
+  aipart:async v=>{const[i,p]=v.split(':');const a=S.audios[+i];await setAiPart(a,p);S.t=a.at;play()},
+  part:async v=>{const[i,p]=v.split(':');const a=S.audios[+i];if(a.aiPart)await setAiPart(a,null);push();a.part=p;S.t=a.at;play()},
   mp3:()=>exportMp3(),
   swapKind:v=>{push();const a=S.audios[+v];a.kind=a.kind==='voice'?'music':'voice'},
   vfx:v=>{push();const[i,f]=v.split(':');const a=S.audios[+i];a.fx=f;S.t=a.at;if(!S.playing)play()},

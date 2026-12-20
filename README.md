@@ -43,6 +43,7 @@ The video editor (`studio.html`), with one simple tool strip at the bottom: scro
 - **Freeze** (on the bottom bar): the video plays, stops still on the moment you pick, then plays on. Choose how long it stops (1, 2, 3 or 5 seconds, or any length up to 10 s) and a style: Still, Flash or Push in.
 - **Sing over the original song:** add your video, then add the song in Music, from an MP3 or straight from a video of it. Under the song:
   - **Mute the singer** (Music only) or **mute the music** (Singer only). This works on stereo songs, where the singer is in the middle; the bass is kept.
+  - **🤖 AI: Music only / AI: Singer only:** an AI vocal remover that also works on mono songs, and does a cleaner job on stereo ones. It downloads once (about 67 MB), then works offline on the phone. It does only the part of the song you use (set "Track from" and "Track to", or tap "Sync to my video" first) and keeps the result, so switching between the parts later is instant. It is slow on phones without a fast graphics chip: about 2 to 10 seconds for each second of song.
   - **Match my voice:** finds the key you sing in and the key of the song, and moves the song to your key without changing its speed. − and + move it by one step at a time.
   - **Sync to my video:** finds the part of the song you sang and lines it up under your clip. The song then stays with the clip when it is moved or trimmed.
 - **Karaoke:** pick a song from your phone (MP3, M4A or a video), paste the lyrics if you like, and sing while the camera records. The lyrics scroll on screen: tap them to go to the next line, and they are added to the video at those moments. A 3-2-1 countdown comes first. Afterwards you get a singing score (how much of the time you were on a note of the song's key). Wear headphones so the song is not recorded twice.
@@ -104,3 +105,7 @@ The app is published with GitHub Pages from the `main` branch. Whenever a change
 There is nothing to build or install: the folder is the app. To try it on a computer, open a terminal in this folder, run `python3 -m http.server 8000`, and visit `http://localhost:8000`. (Opening `index.html` straight from the file system does not work properly, because browsers block parts of it there.)
 
 When you change any file, also raise the number in `const C = 'chalchitra-v…'` at the top of `sw.js`, so phones throw away the old offline copy.
+
+## Credits
+
+- AI vocal remover: the **Kim Vocal 2** MDX-Net model by **KimberleyJensen**, distributed with **Ultimate Vocal Remover** (UVR) by **Anjok07** and **aufr33**; MDX-Net architecture by **kuielab** (Woosung Choi, Minseok Kim et al.). The model's author allows free use, including commercial use. It runs with ONNX Runtime Web.
