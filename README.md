@@ -40,7 +40,7 @@ The easy photo editor (`quick.html`): filters, crop, light and colour, text, sti
 The video editor (`studio.html`), with one simple tool strip at the bottom: scroll it sideways, tap a tool, tap ✓ when done. New clips show the whole picture on a blurred background; pick "Fill the screen" in Crop to fill the frame instead.
 
 - Join many videos and photos into one video; trim, cut, split, speed up or slow down, reverse.
-- **Tap a clip** in the timeline and a row of buttons appears under it: **Delete**, **Sound for whole video** (for a video: its sound plays from the start under all the photos and clips, and the clips' own sound is muted), **Copy**, **Move** and **Split**. Undo (↶ at the top) brings back anything deleted.
+- **Tap a clip** in the timeline and a row of buttons appears under it: **Delete**, **Use as background music** (for a video: its sound plays from the start under all the photos; you choose to hide the video or keep showing it, and the app can spread the photos over the length of the music), **Copy**, **Move** and **Split**. Undo (↶ at the top) brings back anything deleted.
 - **Freeze** (on the bottom bar): the video plays, stops still on the moment you pick, then plays on. Choose how long it stops (1, 2, 3 or 5 seconds, or any length up to 10 s) and a style: Still, Flash or Push in.
 - **Sing over the original song:** add your video, then add the song in Music, from an MP3 or straight from a video of it. Under the song:
   - **Mute the singer** (Music only) or **mute the music** (Singer only). This works on stereo songs, where the singer is in the middle; the bass is kept.
