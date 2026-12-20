@@ -206,7 +206,7 @@ html.dark #ov{background:rgba(0,0,0,.62)}html.dark #ov .box,html.dark #more .she
 <div id="camBot"><div id="camOpts"></div><p id="camHint"></p><div id="camRow"><button class="camb" id="camFlip" aria-label="Switch camera"></button><button id="camRec" aria-label="Start recording"><i></i></button><span style="width:48px"></span></div></div></div>
 <div id="ov"><div class="box"><h2 id="ovT"></h2><div class="bar" id="ovB"><i id="ovBar"></i></div><p id="ovP" class="hint"></p><div id="ovA" style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"></div></div></div>
 <input type="file" id="fileIn" accept="video/*,image/*" multiple hidden>
-<input type="file" id="audIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.amr,.3gp" multiple hidden>
+<input type="file" id="audIn" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv" multiple hidden>
 <input type="file" id="pipIn" accept="video/*,image/*" hidden>
 <input type="file" id="colIn" accept="image/*" multiple hidden>
 <input type="file" id="v2mIn" accept="video/*,audio/*" hidden>
@@ -321,14 +321,15 @@ function pitchShift(ctx,N,input,out,ratio){const md=.08,T=md/Math.abs(1-ratio),s
   for(let i=0;i<n;i++){const q=i/n;R[i]=(ratio<1?q:1-q)*md;Wn[i]=Math.sin(Math.PI*q)**2}
   for(let k=0;k<2;k++){const d=ctx.createDelay(1),g=ctx.createGain(),a=ctx.createBufferSource(),b=ctx.createBufferSource();d.delayTime.value=0;g.gain.value=0;a.buffer=ramp;b.buffer=win;a.loop=b.loop=true;
     a.connect(d.delayTime);b.connect(g.gain);input.connect(d);d.connect(g);g.connect(out);a.start(ctx.currentTime,k*T/2);b.start(ctx.currentTime,k*T/2);N.push(d,g,a,b)}}
-function buildChain(ctx,src,dest,part,fx,pitch){const N=[],mk=(t,type)=>{const n=ctx[t]();if(type)n.type=type;N.push(n);return n};let last=src;
+function buildChain(ctx,src,dest,part,fx,pitch,semi){const N=[],mk=(t,type)=>{const n=ctx[t]();if(type)n.type=type;N.push(n);return n};let last=src;
   const ins=n=>{last.connect(n);last=n;return n},eq=(type,f,gain,q)=>{const b=ins(mk('createBiquadFilter',type));b.frequency.value=f;if(gain!=null)b.gain.value=gain;if(q!=null)b.Q.value=q;return b},
     comp=(th=-22,r=4)=>{const c=ins(mk('createDynamicsCompressor'));c.threshold.value=th;c.ratio.value=r;c.attack.value=.005;c.release.value=.2;return c},
     rev=(sec,wet,lp)=>{const c=mk('createConvolver'),w=mk('createGain');c.buffer=irFor(ctx,sec);w.gain.value=wet;last.connect(c);let o=c;if(lp){const f=mk('createBiquadFilter','lowpass');f.frequency.value=lp;c.connect(f);o=f}o.connect(w);w.connect(dest)},
     echo=(t,fb,wet)=>{const d=mk('createDelay'),f=mk('createGain'),w=mk('createGain'),lp=mk('createBiquadFilter','lowpass');d.delayTime.value=t;f.gain.value=fb;w.gain.value=wet;lp.frequency.value=3500;last.connect(d);d.connect(lp);lp.connect(f);f.connect(d);lp.connect(w);w.connect(dest)};
   if(part==='vocals'||part==='inst'){const sp=mk('createChannelSplitter'),l=mk('createGain'),r=mk('createGain'),sum=mk('createGain');l.gain.value=.5;r.gain.value=part==='inst'?-.5:.5;last.connect(sp);sp.connect(l,0);sp.connect(r,1);l.connect(sum);r.connect(sum);last=sum;
     if(part==='vocals'){const hp=mk('createBiquadFilter','highpass'),lp=mk('createBiquadFilter','lowpass'),pk=mk('createBiquadFilter','peaking');hp.frequency.value=180;lp.frequency.value=6500;pk.frequency.value=2200;pk.gain.value=5;last.connect(hp);hp.connect(lp);lp.connect(pk);last=pk}
-    else{const g2=mk('createGain');g2.gain.value=1.6;last.connect(g2);last=g2}}
+    else{const g2=mk('createGain'),ml=mk('createGain'),mr=mk('createGain'),bass=mk('createBiquadFilter','lowpass');g2.gain.value=1.6;ml.gain.value=mr.gain.value=.32;bass.frequency.value=150;bass.Q.value=.5;sp.connect(ml,0);sp.connect(mr,1);ml.connect(bass);mr.connect(bass);last.connect(g2);bass.connect(g2);last=g2}}
+  if(semi){const o=mk('createGain');pitchShift(ctx,N,last,o,Math.pow(2,semi/12));last=o}
   if(pitch&&(fx==='Deep'||fx==='Chipmunk')){const o=mk('createGain');pitchShift(ctx,N,last,o,fxRate(fx));last=o}
   switch(fx){
     case'Studio':eq('highpass',80);eq('peaking',3000,3,1);comp(-20,3);rev(.9,.16,6000);break;
@@ -351,14 +352,14 @@ function buildChain(ctx,src,dest,part,fx,pitch){const N=[],mk=(t,type)=>{const n
 const fxRate=fx=>fx==='Deep'?.8:fx==='Chipmunk'?1.3:1;
 /* a track's playback speed: tracks made from a video's voice (auto-tune, duet, karaoke) keep their speed and change pitch only */
 const trRate=a=>a.keep?1:fxRate(a.fx);
-function setElFx(el,key,part,fx,pitch){const g=hook(el);if(el._fx===key)return false;try{el._src.disconnect()}catch(e){}
-  (el._chain||[]).forEach(n=>{try{n.disconnect();if(n.stop)n.stop()}catch(e){}});el._chain=buildChain(AC,el._src,g,part,fx,pitch);el._fx=key;return true}
-function applyVoiceFx(a){const el=a.el;if(setElFx(el,(a.fx||'None')+'|'+(a.part||'full')+(a.keep?'|k':''),a.part,a.fx,!!a.keep)){el.preservesPitch=trRate(a)===1;el.playbackRate=trRate(a)}}
+function setElFx(el,key,part,fx,pitch,semi){const g=hook(el);if(el._fx===key)return false;try{el._src.disconnect()}catch(e){}
+  (el._chain||[]).forEach(n=>{try{n.disconnect();if(n.stop)n.stop()}catch(e){}});el._chain=buildChain(AC,el._src,g,part,fx,pitch,semi);el._fx=key;return true}
+function applyVoiceFx(a){const el=a.el;if(setElFx(el,(a.fx||'None')+'|'+(a.part||'full')+(a.keep?'|k':'')+'|'+(a.semi||0),a.part,a.fx,!!a.keep,a.semi||0)){el.preservesPitch=trRate(a)===1;el.playbackRate=trRate(a)}}
 /* a video clip's own sound (uploaded or recorded with the camera): same effects, the pitch ones without changing speed */
 function applyClipFx(c){if(c.kind!=='video'||!c.el)return;setElFx(c.el,'clip|'+(c.vfx||'None'),null,c.vfx,true)}
 /* mix modes: what plays & exports */
 const MIX={all:'Play everything',voice:'Only voice tracks',music:'Only music tracks',orig:'Only video sound',mute:'Mute all'};
-const PARTS={full:'Full song',vocals:'🎤 Vocals only',inst:'🎸 Music only (no vocals)'};
+const PARTS={full:'Full song',vocals:'🎤 Singer only (mute music)',inst:'🎸 Music only (mute singer)'};
 function mixGain(kind){const m=S.mix||'all';if(m==='mute')return 0;if(m==='all')return 1;return(m===kind)?1:0}
 function levels(){if(!ana)return null;ana.getByteFrequencyData(anaBuf);return anaBuf}
 
@@ -593,6 +594,42 @@ async function tuneTrack(a){showOv('Auto-tuning your voice…','Finding each not
 async function scoreClip(c){const blob=await DB.get('files',c.fid);if(!blob)return;showOv('Listening to your singing…','');
   try{const{x,sr}=await monoOf(blob,c.start,c.end),A=await analyseVoice(x,sr,p=>$('#ovBar').style.width=(p*100)+'%');note(A.score==null?'Not enough singing':'Your score: '+A.score+' / 100',scoreLine(A))}catch(e){note('Could not read the sound of this video')}}
 
+/* ---------- a song under your own singing: find its key, move it to your key, and line it up with your video ---------- */
+function fftMag(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let L=2;L<=n;L<<=1){const a=-2*Math.PI/L,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=L){let cr=1,ci=0;for(let k=0;k<L/2;k++){const p=i+k,q=p+L/2,tr=re[q]*cr-im[q]*ci,ti=re[q]*ci+im[q]*cr;re[q]=re[p]-tr;im[q]=im[p]-ti;re[p]+=tr;im[p]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const down=(x,sr,R)=>{const k=sr/R,n=Math.floor(x.length/k),y=new Float32Array(n);for(let i=0;i<n;i++){const j0=Math.floor(i*k),j1=Math.max(j0+1,Math.floor((i+1)*k));let s=0;for(let j=j0;j<j1;j++)s+=x[j]||0;y[i]=s/(j1-j0)}return y};
+/* the key of a whole song (chords and all): how strong each of the 12 notes is, matched to major and minor key shapes */
+async function songKey(x,sr){const R=11025,y=down(x,sr,R),N=4096,h=new Array(12).fill(0),re=new Float32Array(N),im=new Float32Array(N),win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N));
+  for(let o=0,f=0;o+N<y.length;o+=2048,f++){for(let i=0;i<N;i++){re[i]=y[o+i]*win[i];im[i]=0}fftMag(re,im);
+    for(let b=Math.ceil(60*N/R);b<Math.min(N/2,2000*N/R);b++){const m=Math.hypot(re[b],im[b]);h[((Math.round(midiOf(b*R/N))%12)+12)%12]+=Math.log1p(m*10)}if(f%60===0)await tick0()}
+  return keyOfHist(h)}
+function keyOfHist(h){const prof={Major:[6.35,2.23,3.48,2.33,4.38,4.09,2.52,5.19,2.39,3.66,2.29,2.88],Minor:[6.33,2.68,3.52,5.38,2.6,3.53,2.54,4.75,3.98,2.69,3.34,3.17]};let best={r:-1e9,k:0,scale:'Major'};
+  for(const sc in prof){const P=prof[sc],m=P.reduce((a,b)=>a+b)/12;for(let k=0;k<12;k++){let r=0;for(let i=0;i<12;i++)r+=h[(i+k)%12]*(P[i]-m);if(r>best.r)best={r,k,scale:sc}}}return best}
+const keyName=K=>KEYS[K.k]+' '+K.scale.toLowerCase();
+/* the video whose voice the song should follow: the selected video clip, else the first video with sound */
+const voiceClip=()=>S.sel&&S.sel.kind==='video'?S.sel:S.clips.find(c=>c.kind==='video'&&c.vol)||S.clips.find(c=>c.kind==='video');
+async function trackBlob(a){return await DB.get('files',a.fid)||await(await fetch(a.el.src)).blob()}
+async function matchKey(a){const c=voiceClip();if(!c){note('Add your video first','Add the video of you singing, then tap “Match my voice” on the song.');return}
+  showOv('Finding the keys…','Listening to your voice and to the song. This stays on your phone.');
+  try{const v=await monoOf(await DB.get('files',c.fid),c.start,c.end);$('#ovBar').style.width='15%';const P=await pitchTrack(v.x,v.sr,p=>$('#ovBar').style.width=(15+p*40)+'%');
+    if(P.f0.filter(f=>f>0).length<40){note('No singing found in your video','Choose the clip where you sing, then try again. You can still move the song with − and +.');return}
+    const me=guessKey(P.f0),m=await monoOf(await trackBlob(a),a.off,a.to||0),song=await songKey(m.x,m.sr);$('#ovBar').style.width='100%';
+    const tonic=K=>K.scale==='Minor'?(K.k+3)%12:K.k;let d=((tonic(me)-tonic(song))%12+12)%12;if(d>6)d-=12;push();a.semi=d;
+    note(d?`Song moved ${d>0?'up':'down'} ${Math.abs(d)} ${Math.abs(d)===1?'step':'steps'} 🎯`:'Already in your key 🎯',`Your voice: ${keyName(me)}. The song: ${keyName(song)}${d?', now moved to your key':''}. The speed does not change. Use − and + to fine-tune by ear.`);renderAll()}
+  catch(e){note('Could not read the sound','This phone could not open the sound of the song or the video. '+(e&&e.message||''))}}
+/* line the song up with your video: compare when sounds start in each (every 20 ms) and find the best match */
+function onsets(x,sr){const hop=Math.round(sr/50),n=Math.floor(x.length/hop),o=new Float32Array(n);let prev=0;
+  for(let f=0;f<n;f++){let e=0;for(let i=f*hop;i<(f+1)*hop;i++)e+=x[i]*x[i];e=Math.log(e/hop+1e-6);o[f]=Math.max(0,e-prev);prev=e}
+  let m=0;for(const v of o)m+=v;m/=n||1;let sd=0;for(let i=0;i<n;i++){o[i]-=m;sd+=o[i]*o[i]}sd=Math.sqrt(sd/(n||1))||1;for(let i=0;i<n;i++)o[i]/=sd;return o}
+async function syncSong(a){const c=voiceClip();if(!c){note('Add your video first');return}showOv('Lining up the song with your video…','Comparing the beats and words. This stays on your phone.');
+  try{const v=await monoOf(await DB.get('files',c.fid),c.start,c.end),m=await monoOf(await trackBlob(a),0,0),cv=onsets(down(v.x,v.sr,11025),11025),sv=onsets(down(m.x,m.sr,11025),11025),M=Math.min(cv.length,1500),cc=[];
+    for(let o=0;o+M<=sv.length;o++){let s=0;for(let i=0;i<M;i++)s+=cv[i]*sv[o+i];cc.push(s/M);if(o%500===0){$('#ovBar').style.width=(o/sv.length*100)+'%';await tick0()}}
+    if(!cc.length){note('The song is shorter than your video','Use a longer version of the song, or set “Track from” yourself.');return}
+    let bi=0;for(let i=1;i<cc.length;i++)if(cc[i]>cc[bi])bi=i;const mean=cc.reduce((p,q)=>p+q,0)/cc.length,sd=Math.sqrt(cc.reduce((p,q)=>p+(q-mean)**2,0)/cc.length)||1,z=(cc[bi]-mean)/sd;
+    push();const i=S.clips.indexOf(c);Object.assign(a,{at:startOf(i),off:bi/50,to:Math.min(m.x.length/m.sr,bi/50+clen(c)),loop:false,g:c.id,lock:{cs:c.start,off:bi/50}});a.el.loop=false;
+    note(z>5?'Song lined up with your video 🔗':'Lined up as well as possible',`The song now starts at ${fmt(bi/50)} of the song, under clip ${i+1}.`+(z>5?'':' The match was not certain: play it, and move “Track from” a little if it sounds off.'));S.t=a.at;renderAll()}
+  catch(e){note('Could not read the sound',e&&e.message||'')}}
+
 /* ---------- sing and record: video, karaoke (sing over a song) and duet (sing beside another video) ----------
    The camera is drawn onto a canvas (with a look, and the duet partner above), and that canvas is recorded
    with the microphone alone, so voice effects and auto-tune work on the voice; the song or partner's sound
@@ -709,7 +746,7 @@ async function exportMp3(){const T=total();if(!T){note('Add music or clips first
   for(const a of S.audios){const mg=mixGain(a.kind);if(!mg||!a.vol)continue;try{const b=await decode(a.fid,a.el.src),s=oc.createBufferSource(),g=oc.createGain(),rate=trRate(a),v=a.vol*mg;s.buffer=b;s.playbackRate.value=rate;
     if(a.loop){s.loop=true;s.loopEnd=b.duration}const end=Math.min(T,a.loop?T:a.at+((a.to||b.duration)-a.off)/rate);
     g.gain.setValueAtTime(a.fadeIn?0:v,a.at);if(a.fadeIn)g.gain.linearRampToValueAtTime(v,a.at+2);if(a.fadeOut&&end-a.at>4){g.gain.setValueAtTime(v,end-2);g.gain.linearRampToValueAtTime(0,end)}
-    buildChain(oc,s,g,a.part,a.fx,!!a.keep);g.connect(oc.destination);s.start(a.at,a.off);s.stop(end)}catch(e){}}
+    buildChain(oc,s,g,a.part,a.fx,!!a.keep,a.semi||0);g.connect(oc.destination);s.start(a.at,a.off);s.stop(end)}catch(e){}}
   encMp3(await oc.startRendering(),fmt(T)+' · 192 kbps')}
 async function encMp3(buf,info){const sr=buf.sampleRate;
   try{await loadLame()}catch(e){showResult(toWav(buf),'wav','The MP3 maker needs internet the first time, so this is a WAV file instead.');return}
@@ -1222,9 +1259,9 @@ function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B(
   `<h3>Make original music</h3><div class="chips">${Object.keys(STY).map(x=>B('🎵 '+x,'genMusic',x)).join('')}</div>`+
   `<h3>What plays (and is saved)</h3><div class="chips">${Object.entries(MIX).map(([k,l])=>chip(l,'mix',k,S.mix===k)).join('')}</div>`+
   `<h3>Moving bars that follow the sound</h3><div class="chips">${VIZ.map(v=>chip(v,'viz',v,S.viz===v)).join('')}<input type="color" data-o="S" data-k="vizC" value="${S.vizC}" aria-label="Colour"></div>`;
-  if(!S.audios.length)return h+`<p class="hint">Music works on its own too: add a song and tap play. Your voice is recorded from the playhead while the video plays.</p>`;
+  if(!S.audios.length)return h+`<p class="hint">Singing over a song? Add the song (an MP3, or a video of it). Under the song you can mute the singer or the music, move it to your key with “Match my voice”, and line it up with “Sync to my video”. Music works on its own too: add a song and tap play. Your voice is recorded from the playhead while the video plays.</p>`;
   return h+`<h3>Your sound tracks</h3><div class="list">`+S.audios.map((a,i)=>`<div class="item"><div class="top"><b>${ic(a.kind==='voice'?'mic':'music')}${esc(a.name)}</b>${a.kind==='voice'?B('✨ Auto-tune','tuneTrack',i):''}${B(a.kind==='voice'?'Mark as music':'Mark as voice','swapKind',i)}${B('🗑','delAudio',i)}</div>`+rng('Volume','au'+i,'vol',0,1.5,.05,a.vol,'p100')+rng('Starts at','au'+i,'at',0,T,.05,a.at,'s')+
-   rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,(a.part||'full')===k)).join('')}</div>`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
+   rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,(a.part||'full')===k)).join('')}</div>${a.kind==='music'&&!a.tune?`<div class="chips"><b style="font-size:13px">Key</b>${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}${B('🔗 Sync to my video','syncSong',i)}</div>`:''}`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
    `<div class="row" style="flex-wrap:wrap"><span style="width:auto">Repeat</span><input type="checkbox" data-o="au${i}" data-k="loop" ${a.loop?'checked':''}><span style="width:auto">Fade in</span><input type="checkbox" data-o="au${i}" data-k="fadeIn" ${a.fadeIn?'checked':''}><span style="width:auto">Fade out</span><input type="checkbox" data-o="au${i}" data-k="fadeOut" ${a.fadeOut?'checked':''}>${a.kind==='music'?`<span style="width:auto">Quieter under voice</span><input type="checkbox" data-o="au${i}" data-k="duck" ${a.duck?'checked':''}>`:''}</div></div>`).join('')+'</div>'}
 function pFormat(){return`<h3>Shape of the video</h3><div class="chips">${[['9:16','9:16 Reels, Shorts, Status'],['1:1','1:1 Square'],['4:5','4:5 Instagram post'],['3:4','3:4'],['16:9','16:9 YouTube'],['4:3','4:3']].map(([k,l])=>chip(l,'ratio',k,S.ratio===k)).join('')}</div>`+
   `<h3>Background behind “Show the whole picture” clips</h3><div class="chips">${chip('Blurred video','bgMode','blur',S.bgMode==='blur')}${chip('Solid colour','bgMode','color',S.bgMode==='color')}<input type="color" data-o="S" data-k="bg" value="${S.bg}" aria-label="Background colour"></div>`}
@@ -1404,6 +1441,7 @@ const A={
   addMusic:()=>audIn.click(),voice:toggleVoice,
   delAudio:v=>{push();const a=S.audios.splice(+v,1)[0];a.el.pause()},
   extract:extractAudio,mix:v=>{S.mix=v;if(!S.playing)play()},viz:v=>{S.viz=v;if(v!=='None'&&!S.playing)play()},
+  semi:v=>{const[i,d]=v.split(':').map(Number);const a=S.audios[i];push();a.semi=clamp((a.semi||0)+d,-7,7);S.t=a.at;play()},matchKey:v=>matchKey(S.audios[+v]),syncSong:v=>syncSong(S.audios[+v]),
   part:v=>{const[i,p]=v.split(':');const a=S.audios[+i];push();a.part=p;S.t=a.at;play()},
   mp3:()=>exportMp3(),
   swapKind:v=>{push();const a=S.audios[+v];a.kind=a.kind==='voice'?'music':'voice'},
@@ -1432,7 +1470,7 @@ const A={
     if(v==='punch'&&S.sel){S.sel.motion='Shake';S.sel.zoom=1.4;add({text:'💀',size:200,y:.3,anim:'Pop',stroke:false})}
     S.t=st+.01;S.tab='text'}
 };
-const KEEP_PLAY=['voice','mix','viz','part'];
+const KEEP_PLAY=['voice','mix','viz','part','semi'];
 panel.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(!f)return;if(S.playing&&!KEEP_PLAY.includes(t.dataset.act))pause();Promise.resolve(f(t.dataset.v)).then(renderAll)});
 function obj(o){if(o==='AI')return AIc;if(o==='clip')return S.sel;if(o==='text')return S.selText;if(o==='S')return S;if(o&&o.startsWith('au'))return S.audios[+o.slice(2)]}
 panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.dataset.o;if(!k)return;const o=obj(on);if(!o)return;mark();
@@ -1472,7 +1510,7 @@ v2mIn.onchange=()=>{const f=v2mIn.files[0];v2mIn.value='';if(f)videoToMp3(f)};
 $('#expB').onclick=()=>goTool('export');
 fileIn.onchange=async()=>{const fs=[...fileIn.files];fileIn.value='';fileIn.accept='video/*,image/*';const sl=S.slideNext;S.slideNext=false;const n0=S.clips.length;await addFiles(fs);if(sl)makeSlideshow(n0)};
 fileIn.addEventListener('cancel',()=>{fileIn.accept='video/*,image/*';S.slideNext=false});
-audIn.onchange=async()=>{const fs=[...audIn.files];audIn.value='';if(!fs.length)return;push();const bad=[];for(const f of fs){const a=await makeAudio(f,f.name.replace(/\.[^.]+$/,''),/rec|voice|audio_|ptt/i.test(f.name)?'voice':'music');if(!a.el.duration){bad.push(f.name);continue}a.el.loop=a.loop;S.audios.push(a)}S.tab='audio';renderAll();if(bad.length)note('Could not play: '+bad.join(', ')+'. Try an MP3 or M4A copy.')};
+audIn.onchange=async()=>{const fs=[...audIn.files];audIn.value='';if(!fs.length)return;push();const bad=[];for(const f of fs){const a=await makeAudio(f,f.name.replace(/\.[^.]+$/,'')+(/^video|\.(mp4|mov|webm|mkv|m4v)$/i.test(f.type||f.name)?' (sound)':''),/rec|voice|audio_|ptt/i.test(f.name)?'voice':'music');if(!a.el.duration){bad.push(f.name);continue}a.el.loop=a.loop;S.audios.push(a)}S.tab='audio';renderAll();if(bad.length)note('Could not play: '+bad.join(', ')+'. Try an MP3 or M4A copy.')};
 let drag=null,downAt=null;
 const cpos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
 cv.addEventListener('pointerdown',e=>{const p=cpos(e),pad=W*.03;downAt=p;const hit=[...S.texts].reverse().find(t=>t._box&&p.x>=t._box[0]-pad&&p.x<=t._box[0]+t._box[2]+pad&&p.y>=t._box[1]-pad&&p.y<=t._box[1]+t._box[3]+pad);

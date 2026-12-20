@@ -41,6 +41,10 @@ The video editor (`studio.html`), with one simple tool strip at the bottom: scro
 
 - Join many videos and photos into one video; trim, cut, split, speed up or slow down, reverse.
 - **Freeze** (on the bottom bar): the video plays, stops still on the moment you pick, then plays on. Choose how long it stops (1, 2, 3 or 5 seconds, or any length up to 10 s) and a style: Still, Flash or Push in.
+- **Sing over the original song:** add your video, then add the song in Music, from an MP3 or straight from a video of it. Under the song:
+  - **Mute the singer** (Music only) or **mute the music** (Singer only). This works on stereo songs, where the singer is in the middle; the bass is kept.
+  - **Match my voice:** finds the key you sing in and the key of the song, and moves the song to your key without changing its speed. − and + move it by one step at a time.
+  - **Sync to my video:** finds the part of the song you sang and lines it up under your clip. The song then stays with the clip when it is moved or trimmed.
 - **Karaoke:** pick a song from your phone (MP3, M4A or a video), paste the lyrics if you like, and sing while the camera records. The lyrics scroll on screen: tap them to go to the next line, and they are added to the video at those moments. A 3-2-1 countdown comes first. Afterwards you get a singing score (how much of the time you were on a note of the song's key). Wear headphones so the song is not recorded twice.
 - **Duet:** sing beside another video (one of your clips, or any video on the phone). It plays on the top half while you are filmed on the bottom half.
 - **Auto-tune** (in Voice FX, in the recorder, and on voice tracks in Music): moves each sung note to the nearest note of the key. Key: Auto (found from your singing) or any key; scale: Major, Minor or Chromatic; strength: Light, Strong or Robot (the hard-tune sound). It runs on the phone. The tuned voice becomes a track that stays with its clip.
