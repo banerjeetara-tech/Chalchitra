@@ -137,6 +137,24 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac);flex:none}
 #ov h2{font-size:19px;font-weight:700;letter-spacing:-.2px}
 html.dark #ov{background:rgba(0,0,0,.62)}html.dark #ov .box,html.dark #more .sheet{border:1px solid var(--ln)}
 #ov .hint{margin-top:4px}
+#cam{position:fixed;inset:0;background:#000;display:none;flex-direction:column;z-index:8;color:#fff}
+#cam.open{display:flex}
+#camV{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+#cam.front #camV{transform:scaleX(-1)}
+#camTop{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;padding-top:max(12px,env(safe-area-inset-top))}
+#camTime{background:rgba(0,0,0,.5);border-radius:999px;padding:6px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+#cam.on #camTime{background:var(--bad)}
+.camb{width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.camb .i{width:24px;height:24px}
+#camBot{padding:10px 12px;padding-bottom:max(14px,env(safe-area-inset-bottom));background:rgba(0,0,0,.6)}
+#camFx{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+#camFx .chip{flex:none;background:rgba(255,255,255,.12);border-color:transparent;color:#fff}
+#camFx .chip.on{background:#fff;color:#111}
+#camRow{display:flex;align-items:center;justify-content:space-around}
+#camRec{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:transparent;padding:6px}
+#camRec i{display:block;width:100%;height:100%;border-radius:50%;background:var(--bad);transition:border-radius .2s,transform .2s}
+#cam.on #camRec i{border-radius:8px;transform:scale(.6)}
+#cam.on #camFx,#cam.on #camFlip{visibility:hidden}
 .bar{height:8px;background:var(--pn2);border-radius:4px;overflow:hidden;margin:16px 0}
 .bar i{display:block;height:100%;width:0;background:var(--ac);border-radius:4px;transition:width .2s}
 .list{display:flex;flex-direction:column;gap:10px}
@@ -174,6 +192,8 @@ html.dark #ov{background:rgba(0,0,0,.62)}html.dark #ov .box,html.dark #more .she
 <div id="panel"></div>
 <nav id="tabs"><div id="tabsc"></div><button id="moreB"></button></nav>
 <div id="more" role="dialog" aria-label="All tools"><div class="scrim" data-close></div><div class="sheet"><div class="shd"><b>All tools</b><button class="btn sm" id="themeB"></button><button class="btn sm" data-close>Close</button></div><div id="moreL"></div></div></div>
+<div id="cam"><video id="camV" playsinline muted autoplay></video><div id="camTop"><button class="camb" id="camX" aria-label="Close camera"></button><span id="camTime">0:00</span><span style="width:48px"></span></div>
+<div id="camBot"><div id="camFx"></div><div id="camRow"><button class="camb" id="camFlip" aria-label="Switch camera"></button><button id="camRec" aria-label="Start recording"><i></i></button><span style="width:48px"></span></div></div></div>
 <div id="ov"><div class="box"><h2 id="ovT"></h2><div class="bar" id="ovB"><i id="ovBar"></i></div><p id="ovP" class="hint"></p><div id="ovA" style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"></div></div></div>
 <input type="file" id="fileIn" accept="video/*,image/*" multiple hidden>
 <input type="file" id="audIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.amr,.3gp" multiple hidden>
@@ -238,7 +258,8 @@ const EMOJI=['😀','😂','😍','🥰','😎','🤩','😭','😡','👍','�
 const F={s:v=>(+v).toFixed(1)+'s',p:v=>Math.round(v)+'%',p100:v=>Math.round(v*100)+'%',n:v=>Math.round(v),x:v=>(+v).toFixed(2)+'×',n2:v=>(+v).toFixed(2)};
 const S={clips:[],texts:[],audios:[],ratio:'9:16',q:'720',bg:'#000000',bgMode:'blur',fade:0.4,sel:null,selText:null,t:0,playing:false,exporting:false,tab:null,emo:false,mix:'all',viz:'None',vizC:'#ff5a5f'};
 const ADJ0={warm:0,tint:0,hue:0,fade:0,vig:0,grain:0,sharp:0,blur:0},ADJK=['bri','con','sat',...Object.keys(ADJ0)];
-const VFX=['None','Deep','Chipmunk','Echo','Hall','Radio','Phone','Robot'],VIZ=['None','Bars','Wave','Circle','Pulse','Beat zoom'];
+const VFX=['None','Echo','Studio','KTV','Concert','Hall','Ethereal','Stadium','Cave','Warm','Clear','Magnetic','Deep','Chipmunk','Radio','Phone','Megaphone','Underwater','Robot'],
+  VFXL={None:'No effect',Ethereal:'Dreamy',Magnetic:'Deep bass',Deep:'Deep voice'},VIZ=['None','Bars','Wave','Circle','Pulse','Beat zoom'];
 let W=0,H=0,uid=1,cur=null,raf=0,lastTs=0,AC=null,recDest=null,rec=null,chunks=[],vrec=null,wake=null,grain=null;
 
 const clen=c=>Math.max(.1,(c.end-c.start)/c.speed);
@@ -282,11 +303,35 @@ let master=null,ana=null,anaBuf=null;
 function audioInit(){if(AC)return;AC=new(window.AudioContext||window.webkitAudioContext)();recDest=AC.createMediaStreamDestination();master=AC.createGain();ana=AC.createAnalyser();ana.fftSize=256;ana.smoothingTimeConstant=.8;anaBuf=new Uint8Array(ana.frequencyBinCount);master.connect(ana);master.connect(AC.destination);master.connect(recDest)}
 function hook(el){audioInit();if(el._g)return el._g;const src=AC.createMediaElementSource(el),g=AC.createGain();src.connect(g);g.connect(master);el._g=g;el._src=src;el._fx='';return g}
 /* audio chain: song part (vocals / instrumental) + voice effect; used live and for MP3 export */
-function buildChain(ctx,src,dest,part,fx){const N=[],mk=(t,type)=>{const n=ctx[t]();if(type)n.type=type;N.push(n);return n};let last=src;
+/* reverb: a made-up room sound (noise that fades away), made once per audio context */
+function irFor(ctx,sec){const m=ctx._ir||(ctx._ir={});if(m[sec])return m[sec];const sr=ctx.sampleRate,n=Math.ceil(sec*sr),b=ctx.createBuffer(2,n,sr);
+  for(let c=0;c<2;c++){const d=b.getChannelData(c);let s=c*7919+1;for(let i=0;i<n;i++){s=(s*16807)%2147483647;const pre=i<sr*.012?i/(sr*.012):1;d[i]=(s/1073741823.5-1)*Math.pow(1-i/n,3.2)*pre}}return m[sec]=b}
+/* pitch change without changing speed (keeps video sound in time with the picture): two sliding delays, cross-faded */
+function pitchShift(ctx,N,input,out,ratio){const md=.08,T=md/Math.abs(1-ratio),sr=ctx.sampleRate,n=Math.ceil(T*sr),ramp=ctx.createBuffer(1,n,sr),win=ctx.createBuffer(1,n,sr),R=ramp.getChannelData(0),Wn=win.getChannelData(0);
+  for(let i=0;i<n;i++){const q=i/n;R[i]=(ratio<1?q:1-q)*md;Wn[i]=Math.sin(Math.PI*q)**2}
+  for(let k=0;k<2;k++){const d=ctx.createDelay(1),g=ctx.createGain(),a=ctx.createBufferSource(),b=ctx.createBufferSource();d.delayTime.value=0;g.gain.value=0;a.buffer=ramp;b.buffer=win;a.loop=b.loop=true;
+    a.connect(d.delayTime);b.connect(g.gain);input.connect(d);d.connect(g);g.connect(out);a.start(ctx.currentTime,k*T/2);b.start(ctx.currentTime,k*T/2);N.push(d,g,a,b)}}
+function buildChain(ctx,src,dest,part,fx,pitch){const N=[],mk=(t,type)=>{const n=ctx[t]();if(type)n.type=type;N.push(n);return n};let last=src;
+  const ins=n=>{last.connect(n);last=n;return n},eq=(type,f,gain,q)=>{const b=ins(mk('createBiquadFilter',type));b.frequency.value=f;if(gain!=null)b.gain.value=gain;if(q!=null)b.Q.value=q;return b},
+    comp=(th=-22,r=4)=>{const c=ins(mk('createDynamicsCompressor'));c.threshold.value=th;c.ratio.value=r;c.attack.value=.005;c.release.value=.2;return c},
+    rev=(sec,wet,lp)=>{const c=mk('createConvolver'),w=mk('createGain');c.buffer=irFor(ctx,sec);w.gain.value=wet;last.connect(c);let o=c;if(lp){const f=mk('createBiquadFilter','lowpass');f.frequency.value=lp;c.connect(f);o=f}o.connect(w);w.connect(dest)},
+    echo=(t,fb,wet)=>{const d=mk('createDelay'),f=mk('createGain'),w=mk('createGain'),lp=mk('createBiquadFilter','lowpass');d.delayTime.value=t;f.gain.value=fb;w.gain.value=wet;lp.frequency.value=3500;last.connect(d);d.connect(lp);lp.connect(f);f.connect(d);lp.connect(w);w.connect(dest)};
   if(part==='vocals'||part==='inst'){const sp=mk('createChannelSplitter'),l=mk('createGain'),r=mk('createGain'),sum=mk('createGain');l.gain.value=.5;r.gain.value=part==='inst'?-.5:.5;last.connect(sp);sp.connect(l,0);sp.connect(r,1);l.connect(sum);r.connect(sum);last=sum;
     if(part==='vocals'){const hp=mk('createBiquadFilter','highpass'),lp=mk('createBiquadFilter','lowpass'),pk=mk('createBiquadFilter','peaking');hp.frequency.value=180;lp.frequency.value=6500;pk.frequency.value=2200;pk.gain.value=5;last.connect(hp);hp.connect(lp);lp.connect(pk);last=pk}
     else{const g2=mk('createGain');g2.gain.value=1.6;last.connect(g2);last=g2}}
+  if(pitch&&(fx==='Deep'||fx==='Chipmunk')){const o=mk('createGain');pitchShift(ctx,N,last,o,fxRate(fx));last=o}
   switch(fx){
+    case'Studio':eq('highpass',80);eq('peaking',3000,3,1);comp(-20,3);rev(.9,.16,6000);break;
+    case'KTV':eq('peaking',2500,3,1);comp(-20,3);echo(.16,.3,.32);rev(1.6,.3,5000);break;
+    case'Concert':comp(-20,3);echo(.3,.2,.18);rev(2.6,.4,4500);break;
+    case'Ethereal':eq('highshelf',5000,4);rev(4.5,.6,7000);echo(.45,.35,.2);break;
+    case'Stadium':comp(-18,3);echo(.42,.35,.35);rev(3,.35,3500);break;
+    case'Cave':echo(.6,.5,.45);rev(2.2,.3,2000);break;
+    case'Warm':eq('lowshelf',250,5);eq('highshelf',6000,-4);comp(-22,3);break;
+    case'Clear':eq('highpass',100);eq('peaking',3000,5,1);eq('highshelf',8000,4);comp(-22,3);break;
+    case'Magnetic':eq('lowshelf',160,8);eq('peaking',3500,3,1);comp(-24,4);break;
+    case'Underwater':{eq('lowpass',450,null,6);last.connect(dest);last=null;break}
+    case'Megaphone':{eq('highpass',900);const ws=mk('createWaveShaper'),wc=new Float32Array(256);for(let i=0;i<256;i++)wc[i]=Math.tanh((i/128-1)*8)*.6;ws.curve=wc;ins(ws);eq('lowpass',3500);last.connect(dest);last=null;break}
     case'Echo':{const d=mk('createDelay'),fb=mk('createGain');fb.gain.value=.4;d.delayTime.value=.28;last.connect(d);d.connect(fb);fb.connect(d);d.connect(dest);break}
     case'Hall':{const d=mk('createDelay'),fb=mk('createGain'),lp=mk('createBiquadFilter','lowpass');fb.gain.value=.5;lp.frequency.value=2500;d.delayTime.value=.09;last.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);d.connect(dest);break}
     case'Radio':{const hp=mk('createBiquadFilter','highpass'),lp=mk('createBiquadFilter','lowpass'),ws=mk('createWaveShaper');hp.frequency.value=600;lp.frequency.value=2800;const wc=new Float32Array(256);for(let i=0;i<256;i++)wc[i]=Math.tanh((i/128-1)*3);ws.curve=wc;last.connect(hp);hp.connect(ws);ws.connect(lp);lp.connect(dest);last=null;break}
@@ -294,8 +339,11 @@ function buildChain(ctx,src,dest,part,fx){const N=[],mk=(t,type)=>{const n=ctx[t
     case'Phone':{const bp=mk('createBiquadFilter','bandpass');bp.frequency.value=1500;bp.Q.value=1.2;last.connect(bp);bp.connect(dest);last=null;break}}
   if(last)last.connect(dest);return N}
 const fxRate=fx=>fx==='Deep'?.8:fx==='Chipmunk'?1.3:1;
-function applyVoiceFx(a){const el=a.el,g=hook(el),key=(a.fx||'None')+'|'+(a.part||'full');if(el._fx===key)return;try{el._src.disconnect()}catch(e){}
-  (el._chain||[]).forEach(n=>{try{n.disconnect();if(n.stop)n.stop()}catch(e){}});el.preservesPitch=fxRate(a.fx)===1;el.playbackRate=fxRate(a.fx);el._chain=buildChain(AC,el._src,g,a.part,a.fx);el._fx=key}
+function setElFx(el,key,part,fx,pitch){const g=hook(el);if(el._fx===key)return false;try{el._src.disconnect()}catch(e){}
+  (el._chain||[]).forEach(n=>{try{n.disconnect();if(n.stop)n.stop()}catch(e){}});el._chain=buildChain(AC,el._src,g,part,fx,pitch);el._fx=key;return true}
+function applyVoiceFx(a){const el=a.el;if(setElFx(el,(a.fx||'None')+'|'+(a.part||'full'),a.part,a.fx,false)){el.preservesPitch=fxRate(a.fx)===1;el.playbackRate=fxRate(a.fx)}}
+/* a video clip's own sound (uploaded or recorded with the camera): same effects, the pitch ones without changing speed */
+function applyClipFx(c){if(c.kind!=='video'||!c.el)return;setElFx(c.el,'clip|'+(c.vfx||'None'),null,c.vfx,true)}
 /* mix modes: what plays & exports */
 const MIX={all:'Play everything',voice:'Only voice tracks',music:'Only music tracks',orig:'Only video sound',mute:'Mute all'};
 const PARTS={full:'Full song',vocals:'🎤 Vocals only',inst:'🎸 Music only (no vocals)'};
@@ -305,7 +353,7 @@ function levels(){if(!ana)return null;ana.getByteFrequencyData(anaBuf);return an
 /* ---------- media import ---------- */
 function mk(o){return Object.assign({id:uid++,start:0,speed:1,vol:1,fit:'contain',filter:'Original',bri:100,con:100,sat:100,motion:o.kind==='image'?'Zoom in':'None',tr:'Fade',rot:0,flip:false,flipV:false,zoom:1,px:0,py:0,fx:'None',...ADJ0},o)}
 function thumbOf(src,w,h){const c=document.createElement('canvas');c.width=c.height=120;const x=c.getContext('2d'),s=Math.max(120/w,120/h);x.drawImage(src,(120-w*s)/2,(120-h*s)/2,w*s,h*s);return c.toDataURL('image/jpeg',.7)}
-function loadVideo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=true;v.preload='auto';const to=setTimeout(()=>{v.remove();rej(new Error('timeout'))},20000);v.onloadedmetadata=()=>{clearTimeout(to);v.muted=false;res(v)};v.onerror=()=>{clearTimeout(to);v.remove();rej(new Error('cannot play'))};v.src=url;pool.append(v);v.load()})}
+function loadVideo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=true;v.preload='auto';const to=setTimeout(()=>{v.remove();rej(new Error('timeout'))},20000);const ok=()=>{clearTimeout(to);v.muted=false;res(v)};v.onloadedmetadata=()=>{if(isFinite(v.duration))return ok();v.ondurationchange=()=>{if(!isFinite(v.duration))return;v.ondurationchange=null;v.onseeked=()=>{v.onseeked=null;ok()};v.currentTime=0};try{v.currentTime=1e101}catch(e){ok()}};v.onerror=()=>{clearTimeout(to);v.remove();rej(new Error('cannot play'))};v.src=url;pool.append(v);v.load()})}
 async function loadImage(url){const img=new Image();img.src=url;await img.decode();return img}
 function vthumb(v){return new Promise(r=>{let done=false;const f=()=>{if(done)return;done=true;v.onseeked=null;try{r(thumbOf(v,v.videoWidth,v.videoHeight))}catch(e){r('')}};v.onseeked=f;setTimeout(f,3000);v.currentTime=Math.min(.5,(v.duration||1)/2)})}
 const IMGX=/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
@@ -321,7 +369,7 @@ async function addFiles(list){if(!list.length)return;push();showOv(list.length>1
 async function makeAudio(blob,name,kind){const fid=newFid();DB.put('files',fid,blob).catch(()=>{});const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(blob);pool.append(a);await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r;setTimeout(r,4000)});return{id:uid++,fid,el:a,name,kind,vol:kind==='voice'?1:.7,at:0,off:0,dur:isFinite(a.duration)?a.duration:0,loop:kind==='music',fadeOut:kind==='music',fadeIn:false,duck:kind==='music',fx:'None'}}
 /* extract the sound of a clip into its own track so it can be edited like music */
 async function extractAudio(){const c=S.sel;if(!c||c.kind!=='video')return;const blob=await DB.get('files',c.fid);if(!blob){note('Original file not found');return}push();
-  const a=await makeAudio(blob,'Sound of '+c.name,'music');a.loop=false;a.el.loop=false;a.fadeOut=false;a.duck=false;a.vol=1;a.off=c.start;a.at=startOf(S.clips.indexOf(c));a.dur=c.end;S.audios.push(a);c.vol=0;S.tab='audio'}
+  const a=await makeAudio(blob,'Sound of '+c.name,'music');a.loop=false;a.el.loop=false;a.fadeOut=false;a.duck=false;a.vol=1;a.off=c.start;a.at=startOf(S.clips.indexOf(c));a.dur=c.end;if(c.vfx&&fxRate(c.vfx)===1)a.fx=c.vfx;S.audios.push(a);c.vol=0;S.tab='audio'}
 
 /* ---------- rendering a frame ---------- */
 function motionT(c,local){const L=clen(c),p=clamp(local/L,0,1);let s=1,dx=0,dy=0,r=0,q,sx=1,kx=0;
@@ -438,7 +486,7 @@ function drawTexts(){const k=W/1080;for(const t of S.texts){if(S.t<t.start||S.t>
 /* ---------- playback ---------- */
 function markCur(i){[...tl.children].forEach((d,j)=>d.classList.toggle('cur',j===i&&S.playing))}
 function startClipAt(t){const a=clipAt(t);if(!a)return;if(cur&&cur.c.kind==='video'&&cur.c.el!==a.c.el)cur.c.el.pause();cur=a;S.t=t;const c=a.c;
-  if(c.kind==='video'){hook(c.el).gain.value=c.vol*mixGain('orig');c.el.playbackRate=c.speed;c.el.currentTime=c.start+a.local*c.speed;c.el.play().catch(()=>{})}markCur(a.i)}
+  if(c.kind==='video'){hook(c.el).gain.value=c.vol*mixGain('orig');applyClipFx(c);c.el.playbackRate=c.speed;c.el.currentTime=c.start+a.local*c.speed;c.el.play().catch(()=>{})}markCur(a.i)}
 function play(){if(!S.clips.length&&!S.audios.length)return;audioInit();AC.resume();if(S.t>=total()-.05)S.t=0;S.playing=true;cur=null;if(S.clips.length)startClipAt(S.t);lastTs=performance.now();syncAudios();setPlayIcon(true);cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}
 function pause(){S.playing=false;cancelAnimationFrame(raf);S.clips.forEach(c=>c.kind==='video'&&!c.el.paused&&c.el.pause());S.texts.forEach(t=>t.kind==='pip'&&t.el&&t.mk==='video'&&!t.el.paused&&t.el.pause());S.audios.forEach(a=>a.el.pause());setPlayIcon(false);markCur(-1)}
 function setPlayIcon(on){playb.innerHTML=ic(on?'pause':'play','f');playb.setAttribute('aria-label',on?'Pause':'Play')}
@@ -471,6 +519,29 @@ async function toggleVoice(){if(vrec){vrec.stop();return}
   r.onstop=async()=>{st.getTracks().forEach(x=>x.stop());vrec=null;pause();const dur=(performance.now()-t0)/1000;push();
     const a=await makeAudio(new Blob(ch,{type:r.mimeType||'audio/webm'}),'Voiceover '+(S.audios.filter(x=>x.kind==='voice').length+1),'voice');a.at=at;a.dur=dur;a.loop=false;a.fadeOut=false;S.audios.push(a);renderAll()};
   r.start();toast('Recording. Talk now, then tap Stop recording.');if(S.clips.length&&!S.playing)play()}
+
+/* ---------- record a video with the camera ---------- */
+const CAM={st:null,rec:null,face:'user',fx:'None',t0:0,tm:0};
+function camFxHtml(){$('#camFx').innerHTML=VFX.map(f=>chip(VFXL[f]||f,'camfx',f,CAM.fx===f)).join('')}
+async function camStart(){const st=CAM.st;if(st)st.getTracks().forEach(t=>t.stop());CAM.st=null;
+  try{CAM.st=await navigator.mediaDevices.getUserMedia({video:{facingMode:CAM.face,width:{ideal:1920},height:{ideal:1080}},audio:true})}
+  catch(e){camClose();note('The camera is blocked',(e&&e.name==='NotAllowedError'?'Allow the camera and microphone when your browser asks. ':e&&e.name==='NotFoundError'?'No camera was found on this device. ':'')+'If you opened Chalchitra inside Claude or another app, open it in Chrome to record. You can still add a video you already have with “Add videos or photos”.');return false}
+  $('#camV').srcObject=CAM.st;$('#cam').classList.toggle('front',CAM.face==='user');return true}
+async function openCam(){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){note('Recording a video does not work here',(EMBED?'If you opened Chalchitra inside another app, open it in Chrome to record. ':'Please use Chrome to record. ')+'You can still add a video you already have with “Add videos or photos”.');return}
+  if(S.playing)pause();closeMore();camFxHtml();$('#camTime').textContent='0:00';$('#cam').classList.remove('on');$('#cam').classList.add('open');await camStart()}
+function camClose(){if(CAM.rec&&CAM.rec.state!=='inactive'){CAM.cancel=true;CAM.rec.stop()}clearInterval(CAM.tm);if(CAM.st)CAM.st.getTracks().forEach(t=>t.stop());CAM.st=null;$('#camV').srcObject=null;$('#cam').classList.remove('open','on')}
+function camRec(){if(CAM.rec){CAM.rec.stop();return}if(!CAM.st)return;const ch=[],mime=recMime();let r;
+  try{r=new MediaRecorder(CAM.st,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{})}catch(e){note('Recording could not start: '+e.message);return}
+  CAM.rec=r;CAM.cancel=false;r.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  r.onstop=async()=>{CAM.rec=null;clearInterval(CAM.tm);const cancel=CAM.cancel;camClose();if(cancel||!ch.length)return;
+    const type=(r.mimeType||'video/webm').split(';')[0],n=S.clips.filter(c=>/^Recording/.test(c.name||'')).length+1,f=new File(ch,`Recording ${n}.${type.includes('mp4')?'mp4':'webm'}`,{type}),n0=S.clips.length;
+    await addFiles([f]);const c=S.clips[n0];if(!c)return;c.vfx=CAM.fx;S.sel=c;S.selText=null;S.t=startOf(n0)+.01;S.tab='vfx';renderAll();toast(CAM.fx==='None'?'✅ Recording added. Try a voice effect like Echo or KTV.':'✅ Recording added with '+(VFXL[CAM.fx]||CAM.fx))};
+  r.start(500);CAM.t0=performance.now();$('#cam').classList.add('on');$('#camRec').setAttribute('aria-label','Stop recording');
+  CAM.tm=setInterval(()=>{const t=(performance.now()-CAM.t0)/1000;$('#camTime').textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')},250)}
+$('#camX').innerHTML=ic('x');$('#camFlip').innerHTML=ic('rotate');
+$('#camX').onclick=camClose;$('#camRec').onclick=()=>{$('#camRec').setAttribute('aria-label','Start recording');camRec()};
+$('#camFlip').onclick=()=>{CAM.face=CAM.face==='user'?'environment':'user';camStart()};
+$('#camFx').onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;CAM.fx=b.dataset.v;camFxHtml()};
 
 /* ---------- export ---------- */
 /* Export runs: idle -> starting (overlay up, waiting for the screen lock) -> recording (S.exporting) -> done.
@@ -508,7 +579,7 @@ function toWav(buf){const n=buf.length,ch=2,b=new ArrayBuffer(44+n*ch*2),v=new D
 async function exportMp3(){const T=total();if(!T){note('Add music or clips first');return}pause();showOv('Making your MP3…','Mixing the sound. This is quicker than real time.');
   const sr=44100,oc=new OfflineAudioContext(2,Math.ceil(T*sr),sr),dec={};
   const decode=async(fid,url)=>{if(dec[fid])return dec[fid];let blob=fid?await DB.get('files',fid):null;if(!blob)blob=await(await fetch(url)).blob();return dec[fid]=await oc.decodeAudioData(await blob.arrayBuffer())};
-  for(let i=0;i<S.clips.length;i++){const c=S.clips[i];if(c.kind!=='video'||!c.vol||!mixGain('orig'))continue;try{const b=await decode(c.fid,c.el.src),s=oc.createBufferSource(),g=oc.createGain();s.buffer=b;s.playbackRate.value=c.speed;g.gain.value=c.vol;s.connect(g);g.connect(oc.destination);const at=startOf(i);s.start(at,c.start);s.stop(at+clen(c))}catch(e){}}
+  for(let i=0;i<S.clips.length;i++){const c=S.clips[i];if(c.kind!=='video'||!c.vol||!mixGain('orig'))continue;try{const b=await decode(c.fid,c.el.src),s=oc.createBufferSource(),g=oc.createGain();s.buffer=b;s.playbackRate.value=c.speed;g.gain.value=c.vol;buildChain(oc,s,g,null,c.vfx,true);g.connect(oc.destination);const at=startOf(i);s.start(at,c.start);s.stop(at+clen(c))}catch(e){}}
   for(const t of S.texts){if(t.kind!=='pip'||t.mk!=='video'||!(t.vol??1)||!mixGain('orig'))continue;try{const b=await decode(t.fid,t.el.src),s=oc.createBufferSource(),g=oc.createGain();s.buffer=b;g.gain.value=t.vol??1;s.connect(g);g.connect(oc.destination);s.start(t.start,t.off||0);s.stop(Math.min(T,t.end))}catch(e){}}
   for(const a of S.audios){const mg=mixGain(a.kind);if(!mg||!a.vol)continue;try{const b=await decode(a.fid,a.el.src),s=oc.createBufferSource(),g=oc.createGain(),rate=fxRate(a.fx),v=a.vol*mg;s.buffer=b;s.playbackRate.value=rate;
     if(a.loop){s.loop=true;s.loopEnd=b.duration}const end=Math.min(T,a.loop?T:a.at+((a.to||b.duration)-a.off)/rate);
@@ -942,7 +1013,7 @@ const chip=(l,act,v,on)=>`<button class="chip${on?' on':''}" data-act="${act}" d
 const B=(l,act,v='',cls='')=>`<button class="btn sm ${cls}" data-act="${act}" data-v="${v}">${lab(l)}</button>`;
 const noSel=`<p class="hint">Tap a clip in the timeline first.</p>`;
 const FXL={Vignette:'Dark edges',Grain:'Film grain'},ANL={Slide:'Slide up'};
-function pMedia(){return`<div class="chips">${B('+ Add videos or photos','add','','pri')}${B('Make a slideshow','slide')}${B('New project','newProj')}</div>
+function pMedia(){return`<div class="chips">${B('+ Add videos or photos','add','','pri')}${B('🎥 Record a video','cam')}${B('Make a slideshow','slide')}${B('New project','newProj')}</div>
   <p class="hint">Now: ${S.clips.length} clip(s), ${fmt(total())} long. Pick several at once, or tap + again to add more. They play one after another and save as one video.</p>`+
   (S.sel?`<h3>Selected clip ${S.clips.indexOf(S.sel)+1} of ${S.clips.length}</h3><div class="chips">${B('◀ Move earlier','left')}${B('▶ Move later','right')}${B('⧉ Copy','dup')}${B('🗑 Delete','del')}</div>`:'')+
   `<p class="hint">Your project saves itself on this phone, so you can close the app and carry on later. Nothing is uploaded.</p>`}
@@ -957,7 +1028,12 @@ function pSplit(){const c=S.sel;return`<div class="chips">${B('🔪 Split here',
 function pSpeed(){const c=S.sel;if(c.kind!=='video')return`<p class="hint">Speed is for videos. For a photo, set how long it shows in Trim / Cut.</p>`;
   return`<div class="chips">${[[.25,'0.25× very slow'],[.5,'0.5× slow motion'],[1,'1× normal'],[1.5,'1.5×'],[2,'2× fast'],[4,'4× very fast']].map(([v,l])=>chip(l,'speed',v,c.speed==v)).join('')}</div>`+rng('Any speed','clip','speed',.1,4,.05,c.speed,'x')}
 function pVolume(){const c=S.sel;if(c.kind!=='video')return`<p class="hint">Photos have no sound. Add a song in Music.</p>`;
-  return rng('Volume','clip','vol',0,2,.05,c.vol,'p100')+`<div class="chips">${chip(c.vol?'🔇 Mute this clip':'🔊 Turn sound on','mute','',!c.vol)}${B('🔇 Mute all clips','muteAll')}${B('🔊 Sound on for all','unmuteAll')}</div><div class="chips">${B('🎚 Move the sound to its own track','extract')}</div>`}
+  return rng('Volume','clip','vol',0,2,.05,c.vol,'p100')+`<div class="chips">${chip(c.vol?'🔇 Mute this clip':'🔊 Turn sound on','mute','',!c.vol)}${B('🔇 Mute all clips','muteAll')}${B('🔊 Sound on for all','unmuteAll')}</div><div class="chips">${B('🎤 Voice effects (echo, KTV…)','goTool','vfx')}${B('🎚 Move the sound to its own track','extract')}</div>`}
+function pVfx(){const c=S.sel;let h=`<div class="chips">${B('🎥 Record a new video','cam')}</div>`;
+  if(!c||c.kind!=='video')return h+`<p class="hint">Tap a video in the timeline, or record one. Effects for a song or voiceover are in Music, under each track.</p>`;
+  return h+`<h3>Voice effect for clip ${S.clips.indexOf(c)+1}</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'cvfx',f,(c.vfx||'None')===f)).join('')}</div><div class="chips">${B('Use on all clips','cvfxAll')}</div>`+
+    (c.vol?'':`<p class="hint">This clip is muted. Turn its sound on to hear the effect.</p><div class="chips">${B('🔊 Turn sound on','mute')}</div>`)+
+    `<p class="hint">Echo, KTV, Concert and Dreamy add a room sound, great for singing. Deep voice and Chipmunk change the voice without changing the speed. The effect is kept when you save the video or the MP3.</p>`}
 function pCrop(){const c=S.sel;return`<h3>Fit</h3><div class="chips">${chip('Fill the screen','fit','cover',c.fit==='cover')}${chip('Show the whole picture','fit','contain',c.fit==='contain')}</div>`+
   `<div class="chips">${B('↻ Turn','rot')}${B('↔ Mirror','flip')}${B('↕ Upside down','flipV')}${B('Reset','resetCrop')}</div>`+rng('Zoom / crop','clip','zoom',1,3,.01,c.zoom,'x')+rng('Move sideways','clip','px',-1,1,.01,c.px,'n2')+rng('Move up/down','clip','py',-1,1,.01,c.py,'n2')}
 function pMotion(){const c=S.sel;return`<div class="chips">${MOTIONS.map(m=>chip(m,'motion',m,c.motion===m)).join('')}</div><div class="chips">${B('Use on all clips','motionAll')}</div>`}
@@ -1020,7 +1096,7 @@ function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B(
   `<h3>Moving bars that follow the sound</h3><div class="chips">${VIZ.map(v=>chip(v,'viz',v,S.viz===v)).join('')}<input type="color" data-o="S" data-k="vizC" value="${S.vizC}" aria-label="Colour"></div>`;
   if(!S.audios.length)return h+`<p class="hint">Music works on its own too: add a song and tap play. Your voice is recorded from the playhead while the video plays.</p>`;
   return h+`<h3>Your sound tracks</h3><div class="list">`+S.audios.map((a,i)=>`<div class="item"><div class="top"><b>${ic(a.kind==='voice'?'mic':'music')}${esc(a.name)}</b>${B(a.kind==='voice'?'Mark as music':'Mark as voice','swapKind',i)}${B('🗑','delAudio',i)}</div>`+rng('Volume','au'+i,'vol',0,1.5,.05,a.vol,'p100')+rng('Starts at','au'+i,'at',0,T,.05,a.at,'s')+
-   rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,(a.part||'full')===k)).join('')}</div>`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(f,'vfx',i+':'+f,a.fx===f)).join('')}</div>`+
+   rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,(a.part||'full')===k)).join('')}</div>`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
    `<div class="row" style="flex-wrap:wrap"><span style="width:auto">Repeat</span><input type="checkbox" data-o="au${i}" data-k="loop" ${a.loop?'checked':''}><span style="width:auto">Fade in</span><input type="checkbox" data-o="au${i}" data-k="fadeIn" ${a.fadeIn?'checked':''}><span style="width:auto">Fade out</span><input type="checkbox" data-o="au${i}" data-k="fadeOut" ${a.fadeOut?'checked':''}>${a.kind==='music'?`<span style="width:auto">Quieter under voice</span><input type="checkbox" data-o="au${i}" data-k="duck" ${a.duck?'checked':''}>`:''}</div></div>`).join('')+'</div>'}
 function pFormat(){return`<h3>Shape of the video</h3><div class="chips">${[['9:16','9:16 Reels, Shorts, Status'],['1:1','1:1 Square'],['4:5','4:5 Instagram post'],['3:4','3:4'],['16:9','16:9 YouTube'],['4:3','4:3']].map(([k,l])=>chip(l,'ratio',k,S.ratio===k)).join('')}</div>`+
   `<h3>Background behind “Show the whole picture” clips</h3><div class="chips">${chip('Blurred video','bgMode','blur',S.bgMode==='blur')}${chip('Solid colour','bgMode','color',S.bgMode==='color')}<input type="color" data-o="S" data-k="bg" value="${S.bg}" aria-label="Background colour"></div>`}
@@ -1051,6 +1127,7 @@ const TOOLS=[
   ['split','split','Split',pSplit,1,'edit','Cut a clip in two at the playhead','Move the playhead to where you want to cut, then tap Split here.'],
   ['speed','speed','Speed',pSpeed,1,'edit','Slow motion or fast forward','Pick a speed. Less than 1× is slow motion.'],
   ['volume','volume','Volume',pVolume,1,'edit','Make a clip louder, quieter or silent','Slide to change how loud this clip is.'],
+  ['vfx','mic','Voice effects',pVfx,0,'edit','Echo, KTV, concert, deep voice and more for a video\'s sound','Pick an effect. The video plays so you can hear it.'],
   ['crop','crop','Crop and rotate',pCrop,1,'edit','Zoom in, turn or mirror a clip','Zoom in to cut off the edges, then move the picture.'],
   ['reverse','reverse','Reverse',pReverse,1,'edit','Play a clip backwards','Makes the selected video play backwards.'],
   ['motion','move','Movement',pMotion,1,'edit','Slow zoom, pan or shake for a clip','Pick a movement. Photos look great with Zoom in.'],
@@ -1059,6 +1136,7 @@ const TOOLS=[
   ['sticker','sticker','Stickers',pSticker,0,'add','Emoji and cartoon characters','Tap a sticker to add it, then drag it into place.'],
   ['audio','music','Music and sound',pAudio,0,'add','Songs, sound effects and your voice','Add a song, or tap a sound effect to put it at the playhead.'],
   ['voice','mic','Record your voice',null,0,'add','Talk over your video with the microphone'],
+  ['camrec','camera','Record a video',null,0,'add','Film with the front or back camera, with a voice effect'],
   ['pip','overlay','Overlay',pPip,0,'add','Put a second video, photo or logo on top (picture-in-picture)','Adds a video or photo on top of your video. Drag it to move.'],
   ['fx','filter','Filters',pFilter,1,'look','One-tap colour styles','Tap a filter to change the colours of this clip.'],
   ['adjust','adjust','Adjust',pAdjust,1,'look','Brightness, contrast, colour and more','Tap Auto enhance, or slide to fine-tune.'],
@@ -1075,7 +1153,7 @@ const TOOLS=[
   ['photo','camera','Save a photo of this frame',pPhoto,0,'save','Save the picture at the playhead, or make a collage','Saves the picture at the playhead as a photo.'],
   ['photoed','brush','Edit a photo',null,0,'save','Open the photo editor']];
 const TOOL=Object.fromEntries(TOOLS.map(t=>[t[0],t]));
-const BAR=[['media','plus','Add'],['trim','scissors','Cut'],['freeze','freeze','Freeze'],['text','type','Text'],['audio','music','Music'],['fx','filter','Filters'],['speed','speed','Speed'],['sticker','sticker','Stickers'],['canvas','canvas','Canvas']];
+const BAR=[['media','plus','Add'],['trim','scissors','Cut'],['freeze','freeze','Freeze'],['text','type','Text'],['audio','music','Music'],['vfx','mic','Voice FX'],['fx','filter','Filters'],['speed','speed','Speed'],['sticker','sticker','Stickers'],['canvas','canvas','Canvas']];
 const GROUPS=[['edit','Edit clips'],['add','Add'],['look','Look'],['smart','Smart tools'],['save','Save']];
 $('#tabsc').innerHTML=BAR.map(([k,i,l])=>`<button data-tab="${k}"><span>${ic(i)}</span>${l}</button>`).join('');
 $('#moreB').innerHTML=`<span>${ic('more')}</span>More`;
@@ -1084,7 +1162,7 @@ const moreEl=$('#more');
 function openMore(){if(S.playing)pause();moreEl.querySelectorAll('.mi').forEach(b=>b.classList.toggle('on',b.dataset.tool===S.tab));moreEl.classList.add('open');moreEl.querySelector('.sheet').scrollTop=0}
 function closeMore(){moreEl.classList.remove('open')}
 /* open a tool by id (bar, More sheet, chal-go / chal-add messages) */
-function goTool(id){closeMore();if(id==='photoed'){openPhotoEditor();return}if(id==='voice'){S.tab='audio';renderPanel();toggleVoice().then(renderPanel);return}
+function goTool(id){closeMore();if(id==='photoed'){openPhotoEditor();return}if(id==='camrec'){openCam();return}if(id==='voice'){S.tab='audio';renderPanel();toggleVoice().then(renderPanel);return}
   if(id==='green'&&S.selText&&S.selText.kind!=='pip')S.selText=null;if(!TOOL[id]||!TOOL[id][3])return;if(S.playing)pause();S.tab=id;renderPanel()}
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='moreB'){moreEl.classList.contains('open')?closeMore():openMore();return}const k=b.dataset.tab;if(S.tab===k){S.tab=null;renderPanel()}else goTool(k)};
 moreEl.onclick=e=>{if(e.target.closest('[data-close]')){closeMore();return}const b=e.target.closest('[data-tool]');if(b)goTool(b.dataset.tool)};
@@ -1098,8 +1176,8 @@ function renderPanel(){const inBar=BAR.some(b=>b[0]===S.tab);$('#tabsc').querySe
 function renderTL(){const lay=!!S.layers;tl.style.display=lay?'none':'';$('#txtrow').style.display=lay?'none':'';renderLayers();if(lay)return;tl.innerHTML=S.clips.map((c,i)=>`<div class="clip${c===S.sel?' sel':''}" data-i="${i}" style="width:${Math.round(clamp(clen(c)*22,56,240))}px;background-image:url(${c.thumb})"><span>${fmt(clen(c))}${c.speed!=1?' · '+(+c.speed).toFixed(2).replace(/\.?0+$/,'')+'×':''}</span>${i<S.clips.length-1&&c.tr!=='None'?'<em>'+ic('right')+'</em>':''}</div>`).join('')+`<button class="addc" data-add aria-label="Add videos or photos">${ic('plus')}</button>`;
   $('#txtrow').innerHTML=S.audios.map(a=>`<div class="tchip au" data-a="1">${ic(a.kind==='voice'?'mic':'music')}${esc(a.name)}</div>`).join('')+S.texts.map(t=>`<div class="tchip${t===S.selText?' sel':''}" data-t="${t.id}">${t.kind==='pip'?ic('overlay')+esc(t.name):t.kind==='char'?(t.char==='Emoji'?t.emo:ic('sticker')+t.char):(t.cap?ic('captions'):ic('type'))+esc(t.text)}</div>`).join('')}
 function renderEmpty(){const e=!S.clips.length&&!S.audios.length;document.body.classList.toggle('noclips',e);if(!e||$('#empty').childElementCount)return;
-  $('#empty').innerHTML=`<div class="ecard"><div class="eic">${ic('film')}</div><h2>Make a video</h2><p>Pick videos or photos from your phone. You can add music, text and effects after.</p><button class="btn pri big" data-e="add">${ic('plus')}Add videos or photos</button><div class="or">Or start with</div><div class="chips"><button class="chip" data-e="join">${ic('join')}Join videos</button><button class="chip" data-e="slide">${ic('slides')}Slideshow from photos</button><button class="chip" data-e="music">${ic('music')}Add music</button><button class="chip" data-e="collage">${ic('grid')}Photo collage</button></div></div>`}
-$('#empty').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e;if(k==='add'||k==='join')fileIn.click();else if(k==='slide')A.slide();else if(k==='music')audIn.click();else if(k==='collage')colIn.click()};
+  $('#empty').innerHTML=`<div class="ecard"><div class="eic">${ic('film')}</div><h2>Make a video</h2><p>Pick videos or photos from your phone. You can add music, text and effects after.</p><button class="btn pri big" data-e="add">${ic('plus')}Add videos or photos</button><button class="btn big" data-e="cam" style="margin-top:8px">${ic('camera')}Record a video</button><div class="or">Or start with</div><div class="chips"><button class="chip" data-e="join">${ic('join')}Join videos</button><button class="chip" data-e="slide">${ic('slides')}Slideshow from photos</button><button class="chip" data-e="music">${ic('music')}Add music</button><button class="chip" data-e="collage">${ic('grid')}Photo collage</button></div></div>`}
+$('#empty').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e;if(k==='add'||k==='join')fileIn.click();else if(k==='cam')openCam();else if(k==='slide')A.slide();else if(k==='music')audIn.click();else if(k==='collage')colIn.click()};
 function updUndo(){$('#undoB').disabled=!hist.length;$('#redoB').disabled=!fut.length}
 function renderAll(){renderEmpty();renderTL();renderPanel();updUndo();if(!S.playing)showFrame(S.t);else updTime();autosave()}
 /* ---------- actions ---------- */
@@ -1146,6 +1224,9 @@ const A={
   del(){push();const i=S.clips.indexOf(S.sel);S.clips.splice(i,1);S.sel=S.clips[Math.min(i,S.clips.length-1)]||null;S.t=Math.min(S.t,total())},
   speed:v=>{push();S.sel.speed=+v;S.t=startOf(S.clips.indexOf(S.sel))},
   mute(){push();S.sel.vol=S.sel.vol?0:1},
+  cam(){openCam()},
+  cvfx(v){const c=S.sel;if(!c||c.kind!=='video')return;push();c.vfx=v;if(!c.vol)c.vol=1;pause();S.t=startOf(S.clips.indexOf(c))+.01;play()},
+  cvfxAll(){const v=S.sel&&S.sel.vfx||'None';push();S.clips.forEach(c=>{if(c.kind==='video')c.vfx=v});toast('Voice effect on all video clips')},
   fit:v=>{push();S.sel.fit=v},
   rot(){push();S.sel.rot=((S.sel.rot||0)+90)%360},flip(){push();S.sel.flip=!S.sel.flip},flipV(){push();S.sel.flipV=!S.sel.flipV},
   resetCrop(){push();Object.assign(S.sel,{rot:0,flip:false,flipV:false,zoom:1,px:0,py:0})},
