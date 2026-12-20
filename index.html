@@ -1405,6 +1405,8 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 <symbol id="h-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
 <symbol id="h-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
 <symbol id="h-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+<symbol id="h-camera" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/><circle cx="9" cy="12" r="2.2"/></symbol>
+<symbol id="h-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
 <symbol id="h-wave" viewBox="0 0 24 24"><path d="M3 12h1.5M7 8v8M10.5 5v14M14 9v6M17.5 7v10M21 12h-.5"/></symbol>
 <symbol id="h-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </defs></svg>
@@ -1516,7 +1518,7 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
     <div id="simple"><div class="spanel" id="spanel"></div><nav class="stools" id="stools"></nav></div>
   </div>
   <section id="vsec" class="secv" aria-label="Video"></section>
-  <section id="studio" class="secv" aria-label="Video"><iframe title="Chalchitra Video" allow="autoplay; microphone; clipboard-write; fullscreen"></iframe></section>
+  <section id="studio" class="secv" aria-label="Video"><iframe title="Chalchitra Video" allow="autoplay; camera; microphone; clipboard-write; fullscreen"></iframe></section>
   <section id="easy" class="secv" aria-label="Photo"><iframe title="Chalchitra Photo" allow="clipboard-write; fullscreen"></iframe></section>
   <section id="home" class="secv" aria-label="Home"></section>
   <div id="toast" role="status"></div>
@@ -9447,6 +9449,7 @@ const TASKS = [
   { g: 'photo', id: 'collage', t: 'Make a collage', d: 'Put 2 to 6 photos together in one picture', ic: 'collage', c: 'green', sec: 'easy', pick: ['image', true], action: 'collage', min: 2, max: 6 },
   { g: 'photo', id: 'grade', t: 'Pro colour grading', d: 'Film colours and fine control, for later', ic: 'sliders', c: 'slate', sec: 'photo', wide: true, pro: true },
   { g: 'video', id: 'make', t: 'Make a video', d: 'Put clips and photos together, add music and text', ic: 'video', c: 'blue', sec: 'studio', pick: ['media', true], tool: 'media', hero: true },
+  { g: 'video', id: 'rec', t: 'Record a video', d: 'Film with your camera, with echo or KTV sound', ic: 'camera', c: 'blue', sec: 'studio', go: 'camrec', wide: true },
   { g: 'video', id: 'join', t: 'Join videos', d: 'Stick several clips together into one', ic: 'join', c: 'indigo', sec: 'studio', pick: ['video', true] },
   { g: 'video', id: 'trim', t: 'Cut or trim a video', d: 'Cut off the start, the end or a part', ic: 'trim', c: 'pink', sec: 'studio', pick: ['video', false], tool: 'trim' },
   { g: 'video', id: 'slides', t: 'Photos to slideshow', d: 'Your photos as a video with smooth changes', ic: 'slides', c: 'green', sec: 'studio', pick: ['image', true], tool: 'trans' },
@@ -9454,9 +9457,10 @@ const TASKS = [
   { g: 'video', id: 'caps', t: 'Auto captions', d: 'Words appear on screen as people talk', ic: 'caps', c: 'cyan', sec: 'studio', pick: ['video', false], tool: 'caps' },
   { g: 'video', id: 'speed', t: 'Slow motion or speed up', d: 'Make a clip slower or faster', ic: 'speed', c: 'indigo', sec: 'studio', pick: ['video', false], tool: 'speed' },
   { g: 'video', id: 'looks', t: 'Film looks for one clip', d: 'Give one video a film colour style', ic: 'film', c: 'slate', sec: 'video', pick: ['video', false], wide: true, pro: true },
+  { g: 'sound', id: 'vfx', t: 'Echo and voice effects', d: 'Echo, KTV, concert or deep voice on a video\'s sound', ic: 'mic', c: 'cyan', sec: 'studio', pick: ['video', false], tool: 'vfx', wide: true },
   { g: 'sound', id: 'mp3', t: 'Get MP3 from a video', d: 'Save just the sound of a video as music', ic: 'mp3', c: 'violet', sec: 'studio', pick: ['video', false], action: 'mp3', wide: true }
 ];
-const GROUPS = [['photo', 'Photos', 'photo', 'Make your pictures look great'], ['video', 'Videos', 'video', 'Make, cut and share videos'], ['sound', 'Sound', 'music', 'Take the music out of a video']];
+const GROUPS = [['photo', 'Photos', 'photo', 'Make your pictures look great'], ['video', 'Videos', 'video', 'Make, cut and share videos'], ['sound', 'Sound', 'music', 'Voice effects, and the music out of a video']];
 const NEED = { image: 'Pick a photo', video: 'Pick a video', media: 'Pick videos or photos' };
 const hsvg = (id, cls) => `<svg class="hi${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#h-${id}"/></svg>`;
 const star = (x, y, s, c) => `<path class="${c}" d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z"/>`;
@@ -9551,6 +9555,7 @@ function pickFiles(kind, multiple, done) {
   fi.click();
 }
 function runTask(T) {
+  if (T.go) { setSec(T.sec); toFrame(T.sec, { type: 'chal-go', tool: T.go }); return; }
   if (!T.pick) {
     setSec(T.sec);
     if (T.sec === 'photo' && appEl.dataset.mode !== 'simple') setMode('simple', true);

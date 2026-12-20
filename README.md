@@ -26,8 +26,8 @@ The bar at the top always has **Home**, **Photo**, **Video** and **Pro**. The ap
 The first screen. It asks "What do you want to make today?" and shows big cards:
 
 - **Photos:** Edit a photo · Add text or stickers · Remove background · Smooth skin and fix spots · Make a collage (2 to 6 photos) · Pro colour grading
-- **Videos:** Make a video · Join videos · Cut or trim a video · Photos to slideshow · Add music · Auto captions · Slow motion or speed up · Film looks for one clip
-- **Sound:** Get MP3 from a video
+- **Videos:** Make a video · Record a video · Join videos · Cut or trim a video · Photos to slideshow · Add music · Auto captions · Slow motion or speed up · Film looks for one clip
+- **Sound:** Echo and voice effects · Get MP3 from a video
 
 Tap a card, choose your photos or videos, and the editor opens with that tool ready. If you were working on a video or a photo, a **Continue** card at the top takes you back to it. At the bottom, **Need help?** answers the common questions.
 
@@ -41,6 +41,8 @@ The video editor (`studio.html`), with one simple tool strip at the bottom: scro
 
 - Join many videos and photos into one video; trim, cut, split, speed up or slow down, reverse.
 - **Freeze** (on the bottom bar): the video plays, stops still on the moment you pick, then plays on. Choose how long it stops (1, 2, 3 or 5 seconds, or any length up to 10 s) and a style: Still, Flash or Push in.
+- **Record a video** (Add, or Home): film with the front or back camera right in the app. Pick a voice effect before you start, or change it after.
+- **Voice FX** (on the bottom bar): effects for the sound of any video, uploaded or recorded: Echo, Studio, KTV, Concert, Hall, Dreamy, Stadium, Cave, Warm, Clear, Deep bass, Deep voice, Chipmunk, Radio, Phone, Megaphone, Underwater and Robot. Deep voice and Chipmunk change the voice without changing the speed, so the sound stays in time with the picture. The effect is kept in the saved video and the MP3. Songs and voiceovers have the same effects in Music.
 - Music, voiceover and sound effects; text, stickers, filters, transitions, animation.
 - Overlay (a video or photo on top), green screen, AI background, auto captions (speech to text, on the phone).
 - **Auto captions:** pick the language spoken (English, Bengali, Hindi, Tamil, Telugu, Marathi or Urdu; it starts from the phone's language). The speech AI downloads once (about 65 MB for Quick, 135 MB for Better), then works offline. Use Better for languages other than English; Bengali and Hindi usually come out in English letters.
