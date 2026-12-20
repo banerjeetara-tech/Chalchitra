@@ -67,6 +67,10 @@ input[type=range]{flex:1;accent-color:var(--ac);min-width:0;height:28px}
 .clip em{position:absolute;right:-9px;top:50%;transform:translateY(-50%);z-index:1;font-style:normal;background:var(--pn);color:var(--tx2);border:1px solid var(--ln);border-radius:50%;width:18px;height:18px;display:grid;place-items:center;box-shadow:var(--sh1)}
 .clip em .i{width:11px;height:11px;stroke-width:2.4}
 .addc{flex:none;width:56px;height:56px;border-radius:10px;border:1.5px dashed var(--ac);background:var(--acs);color:var(--ac);display:grid;place-items:center}
+#clipbar{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none;background:var(--pn);align-items:center}
+#clipbar:empty{display:none}#clipbar b{flex:none;font-size:13px;font-weight:600;color:var(--tx2,#667085);margin-right:2px}
+#clipbar .btn{flex:none;min-height:36px;padding:0 11px;font-size:13.5px}#clipbar .btn.del{color:var(--bad);border-color:var(--bad)}
+.noclips #clipbar{display:none}
 #txtrow{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none;min-height:8px;background:var(--pn)}
 #txtrow::-webkit-scrollbar{display:none}
 .tchip{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;background:var(--acs);color:var(--tx);border-radius:999px;padding:3px 10px 3px 8px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
@@ -196,6 +200,7 @@ html.dark #ov{background:rgba(0,0,0,.62)}html.dark #ov .box,html.dark #more .she
 <div id="stage"><canvas id="cv"></canvas><div id="empty"></div></div>
 <div id="ctrl"><button id="playb" aria-label="Play"></button><input type="range" id="scrub" min="0" max="0" step="0.01" value="0" aria-label="Playhead"><span id="time">0:00.0 / 0:00.0</span><button class="btn sm" id="layB" aria-pressed="false"></button></div>
 <div id="tl"></div>
+<div id="clipbar"></div>
 <div id="txtrow"></div>
 <div id="layers" hidden></div>
 <div id="panel"></div>
@@ -369,7 +374,10 @@ function levels(){if(!ana)return null;ana.getByteFrequencyData(anaBuf);return an
 function mk(o){return Object.assign({id:uid++,start:0,speed:1,vol:1,fit:'contain',filter:'Original',bri:100,con:100,sat:100,motion:o.kind==='image'?'Zoom in':'None',tr:'Fade',rot:0,flip:false,flipV:false,zoom:1,px:0,py:0,fx:'None',...ADJ0},o)}
 function thumbOf(src,w,h){const c=document.createElement('canvas');c.width=c.height=120;const x=c.getContext('2d'),s=Math.max(120/w,120/h);x.drawImage(src,(120-w*s)/2,(120-h*s)/2,w*s,h*s);return c.toDataURL('image/jpeg',.7)}
 function loadVideo(url){return new Promise((res,rej)=>{const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=true;v.preload='auto';const to=setTimeout(()=>{v.remove();rej(new Error('timeout'))},20000);const ok=()=>{clearTimeout(to);v.muted=false;res(v)};v.onloadedmetadata=()=>{if(isFinite(v.duration))return ok();v.ondurationchange=()=>{if(!isFinite(v.duration))return;v.ondurationchange=null;v.onseeked=()=>{v.onseeked=null;ok()};v.currentTime=0};try{v.currentTime=1e101}catch(e){ok()}};v.onerror=()=>{clearTimeout(to);v.remove();rej(new Error('cannot play'))};v.src=url;pool.append(v);v.load()})}
-async function loadImage(url){const img=new Image();img.src=url;await img.decode();return img}
+async function loadImage(url){const img=new Image();img.src=url;await img.decode();const k=2400/Math.max(img.naturalWidth,img.naturalHeight);if(!(k<1))return img;
+  /* a phone photo can be 12+ megapixels: drawing that 30 times a second makes the preview slow, so keep a 2400-pixel copy (sharper than any export) */
+  try{const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/webp',.92));if(!b)return img;const s2=new Image();s2.src=URL.createObjectURL(b);await s2.decode();return s2}catch(e){return img}}
 function vthumb(v){return new Promise(r=>{let done=false;const f=()=>{if(done)return;done=true;v.onseeked=null;try{r(thumbOf(v,v.videoWidth,v.videoHeight))}catch(e){r('')}};v.onseeked=f;setTimeout(f,3000);v.currentTime=Math.min(.5,(v.duration||1)/2)})}
 const IMGX=/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
 async function addFiles(list){if(!list.length)return;push();showOv(list.length>1?`Adding ${list.length} files…`:'Adding media…','');let n=0;const bad=[];
@@ -382,6 +390,18 @@ async function addFiles(list){if(!list.length)return;push();showOv(list.length>1
   if(bad.length)note(`${bad.length} of ${list.length} file(s) could not be added: ${bad.join(', ')}. This phone's browser cannot open them; MP4 videos and JPG or PNG photos work best.`);
   else if(list.length>1)toast(`✅ ${list.length} files added one after another`)}
 async function makeAudio(blob,name,kind){const fid=newFid();DB.put('files',fid,blob).catch(()=>{});const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(blob);pool.append(a);await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r;setTimeout(r,4000)});return{id:uid++,fid,el:a,name,kind,vol:kind==='voice'?1:.7,at:0,off:0,dur:isFinite(a.duration)?a.duration:0,loop:kind==='music',fadeOut:kind==='music',fadeIn:false,duck:kind==='music',fx:'None'}}
+/* the sound of one video as background music for the whole video: it becomes a track from the start, the clips' own sound is muted,
+   and you choose whether the video's picture stays, and whether the photos are spread over the length of the sound */
+const choose=(t,p,opts)=>new Promise(r=>{showOv(t,p,false);opts.forEach(([l,v],i)=>$('#ovA').append(btn(l,()=>{hideOv();r(v)},i?'btn':'btn pri')))});
+async function soundForAll(c){if(!c||c.kind!=='video')return;const blob=await DB.get('files',c.fid);if(!blob){note('The original video was not found on this phone');return}
+  const keep=await choose('Use this video as background music','Its sound will play from the start, under your photos. Should the video itself still be shown?',[['Only its sound (hide the video)',false],['Show the video too',true]]);
+  push();const a=await makeAudio(blob,'Sound of '+(c.name||'video').replace(/\.[^.]+$/,''),'music');Object.assign(a,{at:0,off:c.start,to:c.end,loop:false,fadeIn:false,fadeOut:true,duck:false,vol:1,fx:c.vfx||'None',keep:true});a.el.loop=false;
+  if(!keep){const i=S.clips.indexOf(c);S.clips.splice(i,1);S.sel=S.clips[Math.min(i,S.clips.length-1)]||null}
+  S.audios.push(a);S.clips.forEach(x=>{if(x.kind==='video')x.vol=0});S.t=0;
+  const L=(c.end-c.start)/Math.max(.1,c.speed),photos=S.clips.filter(x=>x.kind!=='video'),fixed=S.clips.filter(x=>x.kind==='video').reduce((t,x)=>t+clen(x),0),T=total(),each=(L-fixed)/Math.max(1,photos.length);
+  if(photos.length&&Math.abs(L-T)>.5&&each>=.5){renderAll();
+    if(await choose('Match the photos to the music?',`The music is ${fmt(L)} long and your video ${fmt(T)}. Each photo can show for ${each.toFixed(1)} seconds so they end together.`,[[`Yes, ${each.toFixed(1)} s per photo`,true],['No, leave it',false]])){photos.forEach(x=>{x.end=x.start+each});S.t=0}}
+  renderAll();toast('🎵 Background music from '+a.name.replace(/^Sound of /,'')+(keep?'':' (video hidden)'));play()}
 /* extract the sound of a clip into its own track so it can be edited like music */
 async function extractAudio(){const c=S.sel;if(!c||c.kind!=='video')return;const blob=await DB.get('files',c.fid);if(!blob){note('Original file not found');return}push();
   const a=await makeAudio(blob,'Sound of '+c.name,'music');a.loop=false;a.el.loop=false;a.fadeOut=false;a.duck=false;a.vol=1;a.off=c.start;a.at=startOf(S.clips.indexOf(c));a.dur=c.end;if(c.vfx&&fxRate(c.vfx)===1)a.fx=c.vfx;S.audios.push(a);c.vol=0;S.tab='audio'}
@@ -404,6 +424,14 @@ function drawClip(c,local,blurBg,tr){if(c.kind==='gen'){if(!blurBg)drawGen(c,loc
   cx.translate(W/2+m.dx+(blurBg?0:(c.px||0)*W*.5*(z-1))+(tr&&!blurBg?tr.dx:0),H/2+m.dy+(blurBg?0:(c.py||0)*H*.5*(z-1)));
   cx.rotate(rot*Math.PI/180+m.r+(tr&&!blurBg?tr.r:0));if(c.flip)cx.scale(-1,1);if(c.flipV)cx.scale(1,-1);cx.transform(m.sx*(tr&&!blurBg?tr.sx:1),0,m.kx,1,0,0);
   const w=sw*s,h=sh*s;try{cx.drawImage(el,-w/2,-h/2,w,h)}catch(e){}cx.restore()}
+/* the blurred background behind clips that do not fill the screen: drawn into a tiny canvas and stretched,
+   which looks the same as a big blur but costs a few hundred times less (a full-size blur every frame made phones slow) */
+let bgK=null;
+function drawBlurBg(c){if(c.kind==='gen'||!c.el)return;const el=c.el,v=c.kind==='video',sw=v?el.videoWidth:el.naturalWidth,sh=v?el.videoHeight:el.naturalHeight;if(!sw||!sh)return;
+  const w=Math.max(8,Math.round(W/20)),h=Math.max(8,Math.round(H/20));if(!bgK)bgK=document.createElement('canvas');if(bgK.width!==w||bgK.height!==h){bgK.width=w;bgK.height=h}
+  const x=bgK.getContext('2d'),rot=(((c.rot||0)%360)+360)%360,sw2=rot%180?sh:sw,sh2=rot%180?sw:sh,s=Math.max(w/sw2,h/sh2);
+  x.save();x.filter=(FILTERS[c.filter]||'none')+' blur(1px)';x.translate(w/2,h/2);x.rotate(rot*Math.PI/180);if(c.flip)x.scale(-1,1);if(c.flipV)x.scale(1,-1);try{x.drawImage(el,-sw*s/2,-sh*s/2,sw*s,sh*s)}catch(e){}x.restore();
+  x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,w,h);cx.save();cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(bgK,-W*.02,-H*.02,W*1.04,H*1.04);cx.restore()}
 function trState(a){const c=a.c,L=clen(c),D=Math.max(.05,S.fade)/2;let t=null;
   if(a.i<S.clips.length-1&&c.tr!=='None'&&L-a.local<D)t={type:c.tr,k:1-(L-a.local)/D,out:true};
   else if(a.i>0&&S.clips[a.i-1].tr!=='None'&&a.local<D)t={type:S.clips[a.i-1].tr,k:1-a.local/D,out:false};
@@ -441,7 +469,7 @@ function draw(){cx.fillStyle=S.bg;cx.fillRect(0,0,W,H);
   if(!S.clips.length){cx.fillStyle='#8b92a3';cx.font=`${W*.045}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.audios.length?'Music only. Tap play to listen.':'Tap + to add videos and photos',W/2,H/2);if(S.audios.length){const v=S.viz;S.viz=v==='None'?'Bars':v;drawViz();S.viz=v}return}
   const a=clipAt(S.t),c=a.c,tr=trState(a);applyKF(c,a.local);
   if(!(c.bgr&&c.bgr!=='none'&&c.kind!=='gen'&&drawCutClip(c,a,tr))){
-  if(c.fit==='contain'&&S.bgMode==='blur')drawClip(c,a.local,true,tr);
+  if(c.fit==='contain'&&S.bgMode==='blur')drawBlurBg(c);
   drawClip(c,a.local,false,tr);if(c.kind!=='gen')drawAdj(c)}if(c.toon&&c.toon!=='None')toon(c.toon);drawFX(c,a.local);if(c.d3&&c.d3!=='None'&&window.THREE)try{render3D(c,a.local)}catch(e){}
   if(tr){const k=tr.k,O={Fade:['#000',k],Flash:['#fff',k],Zoom:['#fff',k*.5],Spin:['#000',k*.5],Blur:['#000',k*.4],'3D flip':['#000',k*.5],'3D cube':['#000',k*.6]}[tr.type];
     if(O){cx.globalAlpha=O[1];cx.fillStyle=O[0];cx.fillRect(0,0,W,H);cx.globalAlpha=1}
@@ -1251,7 +1279,7 @@ const noSel=`<p class="hint">Tap a clip in the timeline first.</p>`;
 const FXL={Vignette:'Dark edges',Grain:'Film grain'},ANL={Slide:'Slide up'};
 function pMedia(){return`<div class="chips">${B('+ Add videos or photos','add','','pri')}${B('🎥 Record a video','cam')}${B('Make a slideshow','slide')}${B('New project','newProj')}</div>
   <p class="hint">Now: ${S.clips.length} clip(s), ${fmt(total())} long. Pick several at once, or tap + again to add more. They play one after another and save as one video.</p>`+
-  (S.sel?`<h3>Selected clip ${S.clips.indexOf(S.sel)+1} of ${S.clips.length}</h3><div class="chips">${B('◀ Move earlier','left')}${B('▶ Move later','right')}${B('⧉ Copy','dup')}${B('🗑 Delete','del')}</div>`:'')+
+  (S.sel?`<h3>Selected clip ${S.clips.indexOf(S.sel)+1} of ${S.clips.length}</h3><div class="chips">${S.sel.kind==='video'?B('🎵 Use as background music','soundAll','','pri'):''}${B('◀ Move earlier','left')}${B('▶ Move later','right')}${B('⧉ Copy','dup')}${B('🗑 Delete','del')}</div>`:'')+
   `<p class="hint">Your project saves itself on this phone, so you can close the app and carry on later. Nothing is uploaded.</p>`}
 function pTrim(){const c=S.sel;if(c.kind!=='video')return`<h3>How long this ${c.kind==='image'?'photo':'clip'} shows</h3>`+rng('Duration','clip','end',.5,c.kind==='gen'?30:15,.5,c.end,'s')+pCutQuick();
   const cm=S.cutMode==='cut';let h=`<div class="chips">${chip('Keep a part','cutMode','trim',!cm)}${chip('Remove a middle part','cutMode','cut',cm)}</div>`;
@@ -1264,7 +1292,7 @@ function pSplit(){const c=S.sel;return`<div class="chips">${B('🔪 Split here',
 function pSpeed(){const c=S.sel;if(c.kind!=='video')return`<p class="hint">Speed is for videos. For a photo, set how long it shows in Trim / Cut.</p>`;
   return`<div class="chips">${[[.25,'0.25× very slow'],[.5,'0.5× slow motion'],[1,'1× normal'],[1.5,'1.5×'],[2,'2× fast'],[4,'4× very fast']].map(([v,l])=>chip(l,'speed',v,c.speed==v)).join('')}</div>`+rng('Any speed','clip','speed',.1,4,.05,c.speed,'x')}
 function pVolume(){const c=S.sel;if(c.kind!=='video')return`<p class="hint">Photos have no sound. Add a song in Music.</p>`;
-  return rng('Volume','clip','vol',0,2,.05,c.vol,'p100')+`<div class="chips">${chip(c.vol?'🔇 Mute this clip':'🔊 Turn sound on','mute','',!c.vol)}${B('🔇 Mute all clips','muteAll')}${B('🔊 Sound on for all','unmuteAll')}</div><div class="chips">${B('🎤 Voice effects (echo, KTV…)','goTool','vfx')}${B('🎚 Move the sound to its own track','extract')}</div>`}
+  return rng('Volume','clip','vol',0,2,.05,c.vol,'p100')+`<div class="chips">${chip(c.vol?'🔇 Mute this clip':'🔊 Turn sound on','mute','',!c.vol)}${B('🔇 Mute all clips','muteAll')}${B('🔊 Sound on for all','unmuteAll')}</div><div class="chips">${B('🎵 Use as background music','soundAll')}${B('🎤 Voice effects (echo, KTV…)','goTool','vfx')}${B('🎚 Move the sound to its own track','extract')}</div>`}
 function pVfx(){const c=S.sel;let h=`<div class="chips">${B('🎤 Karaoke: sing with a song','sing','karaoke','pri')}${B('👯 Duet','sing','duet')}${B('🎥 Record a video','cam')}</div>`;
   if(!c||c.kind!=='video')return h+`<p class="hint">Tap a video in the timeline, or record one. Effects for a song or voiceover are in Music, under each track.</p>`+pTuneSet();
   const tu=tunedOf(c);
@@ -1328,7 +1356,7 @@ function pChar(t){const T=Math.max(total(),t.end,1);return`<h3>Character</h3><di
   `<div class="row"><span>Colour</span><input type="color" data-o="text" data-k="color" value="${t.color}"><span style="width:auto">Mouth moves with sound</span><input type="checkbox" data-o="text" data-k="lip" ${t.lip?'checked':''}></div>`+rng('Size','text','size',30,260,1,t.size,'n')+
   `<h3>Speech bubble</h3><textarea data-o="text" data-k="say" rows="1" placeholder="What should it say?">${esc(t.say||'')}</textarea><h3>Timing</h3>`+rng('Appears','text','start',0,T.toFixed(2),.05,t.start,'s')+rng('Disappears','text','end',0,T.toFixed(2),.05,t.end,'s')+
   `<div class="chips">${B('+ Another character','charMenu')}${B('⧉ Copy','dupText')}${B('🗑 Delete','delText')}</div><p class="hint">Drag the character on the preview to move it. To make it talk, record your voice and tick “Mouth moves with sound”.</p>`}
-function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B('🎵 Add a song or recording','addMusic','','pri')}${B(vrec?'⏹ Stop recording':'🎙 Record your voice','voice','',vrec?'rec':'')}${S.sel&&S.sel.kind==='video'?B('🎚 Move clip sound to a track','extract'):''}${S.audios.length||S.clips.length?B('🎧 Get MP3','mp3'):''}</div>`+
+function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B('🎵 Add a song or recording','addMusic','','pri')}${B(vrec?'⏹ Stop recording':'🎙 Record your voice','voice','',vrec?'rec':'')}${S.sel&&S.sel.kind==='video'?B('🎵 Use selected video as background music','soundAll')+B('🎚 Move clip sound to a track','extract'):''}${S.audios.length||S.clips.length?B('🎧 Get MP3','mp3'):''}</div>`+
   `<h3>Sound effects (added at the playhead)</h3><div class="chips">${SFX.map(x=>B(x,'sfx',x)).join('')}</div>`+
   `<h3>Make original music</h3><div class="chips">${Object.keys(STY).map(x=>B('🎵 '+x,'genMusic',x)).join('')}</div>`+
   `<h3>What plays (and is saved)</h3><div class="chips">${Object.entries(MIX).map(([k,l])=>chip(l,'mix',k,S.mix===k)).join('')}</div>`+
@@ -1414,7 +1442,9 @@ function renderPanel(){const inBar=BAR.some(b=>b[0]===S.tab);$('#tabsc').querySe
   panel.classList.remove('closed');const st=panel.scrollTop;
   panel.innerHTML=`<div class="phd"><span class="pic">${ic(t[1])}</span><b>${t[2]}</b><button class="done" data-act="closeTool">${ic('check')}Done</button></div><p class="lead">${ic('bulb')}<span>${t[7]}</span></p>`+(t[4]&&!S.sel?noSel+`<div class="chips">${B('+ Add videos or photos','add','','pri')}</div>`:t[3]());
   if(lastTab===S.tab)panel.scrollTop=st;lastTab=S.tab}
-function renderTL(){const lay=!!S.layers;tl.style.display=lay?'none':'';$('#txtrow').style.display=lay?'none':'';renderLayers();if(lay)return;tl.innerHTML=S.clips.map((c,i)=>`<div class="clip${c===S.sel?' sel':''}" data-i="${i}" style="width:${Math.round(clamp(clen(c)*22,56,240))}px;background-image:url(${c.thumb})"><span>${fmt(clen(c))}${c.speed!=1?' · '+(+c.speed).toFixed(2).replace(/\.?0+$/,'')+'×':''}</span>${i<S.clips.length-1&&c.tr!=='None'?'<em>'+ic('right')+'</em>':''}</div>`).join('')+`<button class="addc" data-add aria-label="Add videos or photos">${ic('plus')}</button>`;
+function renderClipBar(){const c=S.sel,i=S.clips.indexOf(c),el=$('#clipbar');if(!c||i<0){el.innerHTML='';return}
+  el.innerHTML=`<b>${c.kind==='image'?'Photo':c.kind==='video'?'Video':'Clip'} ${i+1}</b>`+B('🗑 Delete','del','','del')+(c.kind==='video'?B('🎵 Use as background music','soundAll'):'')+B('⧉ Copy','dup')+(i>0?B('◀ Move','left'):'')+(i<S.clips.length-1?B('Move ▶','right'):'')+B('🔪 Split','split')}
+function renderTL(){renderClipBar();const lay=!!S.layers;tl.style.display=lay?'none':'';$('#txtrow').style.display=lay?'none':'';renderLayers();if(lay)return;tl.innerHTML=S.clips.map((c,i)=>`<div class="clip${c===S.sel?' sel':''}" data-i="${i}" style="width:${Math.round(clamp(clen(c)*22,56,240))}px;background-image:url(${c.thumb})"><span>${fmt(clen(c))}${c.speed!=1?' · '+(+c.speed).toFixed(2).replace(/\.?0+$/,'')+'×':''}</span>${i<S.clips.length-1&&c.tr!=='None'?'<em>'+ic('right')+'</em>':''}</div>`).join('')+`<button class="addc" data-add aria-label="Add videos or photos">${ic('plus')}</button>`;
   $('#txtrow').innerHTML=S.audios.map(a=>`<div class="tchip au" data-a="1">${ic(a.kind==='voice'?'mic':'music')}${esc(a.name)}</div>`).join('')+S.texts.map(t=>`<div class="tchip${t===S.selText?' sel':''}" data-t="${t.id}">${t.kind==='pip'?ic('overlay')+esc(t.name):t.kind==='char'?(t.char==='Emoji'?t.emo:ic('sticker')+t.char):(t.cap?ic('captions'):ic('type'))+esc(t.text)}</div>`).join('')}
 function renderEmpty(){const e=!S.clips.length&&!S.audios.length;document.body.classList.toggle('noclips',e);if(!e||$('#empty').childElementCount)return;
   $('#empty').innerHTML=`<div class="ecard"><div class="eic">${ic('film')}</div><h2>Make a video</h2><p>Pick videos or photos from your phone. You can add music, text and effects after.</p><button class="btn pri big" data-e="add">${ic('plus')}Add videos or photos</button><button class="btn big" data-e="cam" style="margin-top:8px">${ic('camera')}Record a video</button><button class="btn big" data-e="karaoke" style="margin-top:8px">${ic('mic')}Sing karaoke or a duet</button><div class="or">Or start with</div><div class="chips"><button class="chip" data-e="join">${ic('join')}Join videos</button><button class="chip" data-e="slide">${ic('slides')}Slideshow from photos</button><button class="chip" data-e="music">${ic('music')}Add music</button><button class="chip" data-e="collage">${ic('grid')}Photo collage</button></div></div>`}
@@ -1464,7 +1494,8 @@ const A={
   dup(){push();const i=S.clips.indexOf(S.sel),n={...S.sel,id:uid++};S.clips.splice(i+1,0,n);S.sel=n},
   left(){const i=S.clips.indexOf(S.sel);if(i>0){push();[S.clips[i-1],S.clips[i]]=[S.clips[i],S.clips[i-1]];S.t=startOf(i-1)}},
   right(){const i=S.clips.indexOf(S.sel);if(i>-1&&i<S.clips.length-1){push();[S.clips[i+1],S.clips[i]]=[S.clips[i],S.clips[i+1]];S.t=startOf(i+1)}},
-  del(){push();const i=S.clips.indexOf(S.sel);S.clips.splice(i,1);S.sel=S.clips[Math.min(i,S.clips.length-1)]||null;S.t=Math.min(S.t,total())},
+  del(){push();const i=S.clips.indexOf(S.sel),gone=S.sel;S.clips.splice(i,1);S.audios=S.audios.filter(a=>!(a.lock&&a.g===gone.id));S.sel=S.clips[Math.min(i,S.clips.length-1)]||null;S.t=Math.min(S.t,total());toast('Deleted. Tap ↶ (undo) at the top to bring it back.')},
+  soundAll:()=>soundForAll(S.sel),
   speed:v=>{push();S.sel.speed=+v;S.t=startOf(S.clips.indexOf(S.sel))},
   mute(){push();S.sel.vol=S.sel.vol?0:1},
   cam(){openCam('solo')},sing:v=>openCam(v),
@@ -1546,6 +1577,7 @@ const A={
     S.t=st+.01;S.tab='text'}
 };
 const KEEP_PLAY=['voice','mix','viz','part','semi'];
+$('#clipbar').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(!f)return;if(S.playing)pause();Promise.resolve(f(t.dataset.v)).then(renderAll)});
 panel.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(!f)return;if(S.playing&&!KEEP_PLAY.includes(t.dataset.act))pause();Promise.resolve(f(t.dataset.v)).then(renderAll)});
 function obj(o){if(o==='AI')return AIc;if(o==='clip')return S.sel;if(o==='text')return S.selText;if(o==='S')return S;if(o&&o.startsWith('au'))return S.audios[+o.slice(2)]}
 panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.dataset.o;if(!k)return;const o=obj(on);if(!o)return;mark();
