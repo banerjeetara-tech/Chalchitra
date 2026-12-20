@@ -333,18 +333,20 @@ function buildChain(ctx,src,dest,part,fx,pitch,semi){const N=[],mk=(t,type)=>{co
   if(pitch&&(fx==='Deep'||fx==='Chipmunk')){const o=mk('createGain');pitchShift(ctx,N,last,o,fxRate(fx));last=o}
   switch(fx){
     case'Studio':eq('highpass',80);eq('peaking',3000,3,1);comp(-20,3);rev(.9,.16,6000);break;
-    case'KTV':eq('peaking',2500,3,1);comp(-20,3);echo(.16,.3,.32);rev(1.6,.3,5000);break;
+    case'KTV':eq('peaking',2500,3,1);comp(-20,3);echo(.18,.25,.2);rev(1.6,.26,5000);break;
     case'Concert':comp(-20,3);echo(.3,.2,.18);rev(2.6,.4,4500);break;
-    case'Ethereal':eq('highshelf',5000,4);rev(4.5,.6,7000);echo(.45,.35,.2);break;
-    case'Stadium':comp(-18,3);echo(.42,.35,.35);rev(3,.35,3500);break;
-    case'Cave':echo(.6,.5,.45);rev(2.2,.3,2000);break;
+    case'Ethereal':eq('highshelf',5000,4);rev(4.5,.45,7000);echo(.45,.3,.15);break;
+    case'Stadium':comp(-18,3);echo(.42,.3,.22);rev(3,.3,3500);break;
+    case'Cave':echo(.55,.4,.3);rev(2.2,.28,2000);break;
     case'Warm':eq('lowshelf',250,5);eq('highshelf',6000,-4);comp(-22,3);break;
     case'Clear':eq('highpass',100);eq('peaking',3000,5,1);eq('highshelf',8000,4);comp(-22,3);break;
     case'Magnetic':eq('lowshelf',160,8);eq('peaking',3500,3,1);comp(-24,4);break;
     case'Underwater':{eq('lowpass',450,null,6);last.connect(dest);last=null;break}
     case'Megaphone':{eq('highpass',900);const ws=mk('createWaveShaper'),wc=new Float32Array(256);for(let i=0;i<256;i++)wc[i]=Math.tanh((i/128-1)*8)*.6;ws.curve=wc;ins(ws);eq('lowpass',3500);last.connect(dest);last=null;break}
-    case'Echo':{const d=mk('createDelay'),fb=mk('createGain');fb.gain.value=.4;d.delayTime.value=.28;last.connect(d);d.connect(fb);fb.connect(d);d.connect(dest);break}
-    case'Hall':{const d=mk('createDelay'),fb=mk('createGain'),lp=mk('createBiquadFilter','lowpass');fb.gain.value=.5;lp.frequency.value=2500;d.delayTime.value=.09;last.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);d.connect(dest);break}
+    /* echo: soft repeats that fade quickly (the first one at a quarter of the voice), in a little room, so words stay clear */
+    case'Echo':echo(.24,.3,.26);rev(1.1,.1,5000);break;
+    /* hall: the sound of a big hall (a real reverb, not a fast repeat that sounds metallic) */
+    case'Hall':eq('highpass',90);rev(2.4,.3,4500);break;
     case'Radio':{const hp=mk('createBiquadFilter','highpass'),lp=mk('createBiquadFilter','lowpass'),ws=mk('createWaveShaper');hp.frequency.value=600;lp.frequency.value=2800;const wc=new Float32Array(256);for(let i=0;i<256;i++)wc[i]=Math.tanh((i/128-1)*3);ws.curve=wc;last.connect(hp);hp.connect(ws);ws.connect(lp);lp.connect(dest);last=null;break}
     case'Robot':{const o=mk('createOscillator','square'),rg=mk('createGain');rg.gain.value=0;o.frequency.value=50;o.connect(rg.gain);o.start();last.connect(rg);rg.connect(dest);last=null;break}
     case'Phone':{const bp=mk('createBiquadFilter','bandpass');bp.frequency.value=1500;bp.Q.value=1.2;last.connect(bp);bp.connect(dest);last=null;break}}
