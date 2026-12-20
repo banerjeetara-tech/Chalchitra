@@ -27,7 +27,7 @@ The first screen. It asks "What do you want to make today?" and shows big cards:
 
 - **Photos:** Edit a photo · Add text or stickers · Remove background · Smooth skin and fix spots · Make a collage (2 to 6 photos) · Pro colour grading
 - **Videos:** Make a video · Record a video · Join videos · Cut or trim a video · Photos to slideshow · Add music · Auto captions · Slow motion or speed up · Film looks for one clip
-- **Sound:** Echo and voice effects · Get MP3 from a video
+- **Sing and sound:** Sing karaoke · Duet · Auto-tune a video · Echo and voice effects · Get MP3 from a video
 
 Tap a card, choose your photos or videos, and the editor opens with that tool ready. If you were working on a video or a photo, a **Continue** card at the top takes you back to it. At the bottom, **Need help?** answers the common questions.
 
@@ -41,6 +41,10 @@ The video editor (`studio.html`), with one simple tool strip at the bottom: scro
 
 - Join many videos and photos into one video; trim, cut, split, speed up or slow down, reverse.
 - **Freeze** (on the bottom bar): the video plays, stops still on the moment you pick, then plays on. Choose how long it stops (1, 2, 3 or 5 seconds, or any length up to 10 s) and a style: Still, Flash or Push in.
+- **Karaoke:** pick a song from your phone (MP3, M4A or a video), paste the lyrics if you like, and sing while the camera records. The lyrics scroll on screen: tap them to go to the next line, and they are added to the video at those moments. A 3-2-1 countdown comes first. Afterwards you get a singing score (how much of the time you were on a note of the song's key). Wear headphones so the song is not recorded twice.
+- **Duet:** sing beside another video (one of your clips, or any video on the phone). It plays on the top half while you are filmed on the bottom half.
+- **Auto-tune** (in Voice FX, in the recorder, and on voice tracks in Music): moves each sung note to the nearest note of the key. Key: Auto (found from your singing) or any key; scale: Major, Minor or Chromatic; strength: Light, Strong or Robot (the hard-tune sound). It runs on the phone. The tuned voice becomes a track that stays with its clip.
+- **Looks while recording:** Natural, Beauty (soft skin), Warm, Cool, B&W, Vintage, Vivid. In karaoke and duet, the song or the other video's sound is saved as its own track, so you can change the volume of your voice and of the music separately.
 - **Record a video** (Add, or Home): film with the front or back camera right in the app. Pick a voice effect before you start, or change it after.
 - **Voice FX** (on the bottom bar): effects for the sound of any video, uploaded or recorded: Echo, Studio, KTV, Concert, Hall, Dreamy, Stadium, Cave, Warm, Clear, Deep bass, Deep voice, Chipmunk, Radio, Phone, Megaphone, Underwater and Robot. Deep voice and Chipmunk change the voice without changing the speed, so the sound stays in time with the picture. The effect is kept in the saved video and the MP3. Songs and voiceovers have the same effects in Music.
 - Music, voiceover and sound effects; text, stickers, filters, transitions, animation.

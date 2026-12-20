@@ -9457,10 +9457,13 @@ const TASKS = [
   { g: 'video', id: 'caps', t: 'Auto captions', d: 'Words appear on screen as people talk', ic: 'caps', c: 'cyan', sec: 'studio', pick: ['video', false], tool: 'caps' },
   { g: 'video', id: 'speed', t: 'Slow motion or speed up', d: 'Make a clip slower or faster', ic: 'speed', c: 'indigo', sec: 'studio', pick: ['video', false], tool: 'speed' },
   { g: 'video', id: 'looks', t: 'Film looks for one clip', d: 'Give one video a film colour style', ic: 'film', c: 'slate', sec: 'video', pick: ['video', false], wide: true, pro: true },
+  { g: 'sound', id: 'karaoke', t: 'Sing karaoke', d: 'Sing over a song with lyrics, auto-tune and a score', ic: 'mic', c: 'pink', sec: 'studio', go: 'karaoke', hero: true },
+  { g: 'sound', id: 'duet', t: 'Duet', d: 'Sing beside another video, split screen', ic: 'join', c: 'violet', sec: 'studio', go: 'duet' },
+  { g: 'sound', id: 'tune', t: 'Auto-tune a video', d: 'Fix the notes of your singing', ic: 'wave', c: 'green', sec: 'studio', pick: ['video', false], tool: 'vfx' },
   { g: 'sound', id: 'vfx', t: 'Echo and voice effects', d: 'Echo, KTV, concert or deep voice on a video\'s sound', ic: 'mic', c: 'cyan', sec: 'studio', pick: ['video', false], tool: 'vfx', wide: true },
   { g: 'sound', id: 'mp3', t: 'Get MP3 from a video', d: 'Save just the sound of a video as music', ic: 'mp3', c: 'violet', sec: 'studio', pick: ['video', false], action: 'mp3', wide: true }
 ];
-const GROUPS = [['photo', 'Photos', 'photo', 'Make your pictures look great'], ['video', 'Videos', 'video', 'Make, cut and share videos'], ['sound', 'Sound', 'music', 'Voice effects, and the music out of a video']];
+const GROUPS = [['photo', 'Photos', 'photo', 'Make your pictures look great'], ['video', 'Videos', 'video', 'Make, cut and share videos'], ['sound', 'Sing and sound', 'music', 'Karaoke, duets, auto-tune and voice effects']];
 const NEED = { image: 'Pick a photo', video: 'Pick a video', media: 'Pick videos or photos' };
 const hsvg = (id, cls) => `<svg class="hi${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#h-${id}"/></svg>`;
 const star = (x, y, s, c) => `<path class="${c}" d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z"/>`;
