@@ -121,6 +121,7 @@ html.dark .tchip.au{background:#14352a}html.dark .tchip.au .i{color:#4ad295}
 h3{font-size:13px;font-weight:600;color:var(--tx2);margin:16px 0 6px}
 h3:first-child{margin-top:4px}
 .hint{color:var(--tx2);font-size:14px;padding:4px 0}
+details.more{margin:10px 0;border:1px solid var(--ln);border-radius:12px;padding:0 10px}details.more>summary{padding:12px 2px;font-weight:600;font-size:14px;color:var(--tx2);cursor:pointer}
 textarea,input[type=text],input[type=password]{width:100%;background:var(--pn2);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;font:inherit;font-size:16px}
 textarea:focus,input[type=text]:focus,input[type=password]:focus{outline:2px solid var(--ac);border-color:transparent}
 input[type=color]{width:38px;height:34px;border:1px solid var(--ln);border-radius:10px;background:var(--pn);padding:3px;flex:none}
@@ -211,6 +212,7 @@ html.dark #ov{background:rgba(0,0,0,.62)}html.dark #ov .box,html.dark #more .she
 <div id="camBot"><div id="camOpts"></div><p id="camHint"></p><div id="camRow"><button class="camb" id="camFlip" aria-label="Switch camera"></button><button id="camRec" aria-label="Start recording"><i></i></button><span style="width:48px"></span></div></div></div>
 <div id="ov"><div class="box"><h2 id="ovT"></h2><div class="bar" id="ovB"><i id="ovBar"></i></div><p id="ovP" class="hint"></p><div id="ovA" style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap"></div></div></div>
 <input type="file" id="fileIn" accept="video/*,image/*" multiple hidden>
+<input type="file" id="songIn" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv" hidden>
 <input type="file" id="audIn" accept="audio/*,video/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.amr,.3gp,.mp4,.mov,.webm,.mkv" multiple hidden>
 <input type="file" id="pipIn" accept="video/*,image/*" hidden>
 <input type="file" id="colIn" accept="image/*" multiple hidden>
@@ -644,21 +646,45 @@ async function matchKey(a){const c=voiceClip();if(!c){note('Add your video first
   try{const v=await monoOf(await DB.get('files',c.fid),c.start,c.end);$('#ovBar').style.width='15%';const P=await pitchTrack(v.x,v.sr,p=>$('#ovBar').style.width=(15+p*40)+'%');
     if(P.f0.filter(f=>f>0).length<40){note('No singing found in your video','Choose the clip where you sing, then try again. You can still move the song with − and +.');return}
     const me=guessKey(P.f0),m=await monoOf(await trackBlob(a),a.off,a.to||0),song=await songKey(m.x,m.sr);$('#ovBar').style.width='100%';
-    const tonic=K=>K.scale==='Minor'?(K.k+3)%12:K.k;let d=((tonic(me)-tonic(song))%12+12)%12;if(d>6)d-=12;push();a.semi=d;
+    const tonic=K=>K.scale==='Minor'?(K.k+3)%12:K.k;let d=((tonic(me)-tonic(song))%12+12)%12;if(d>6)d-=12;push();a.semi=d;a.semiSet=true;
     note(d?`Song moved ${d>0?'up':'down'} ${Math.abs(d)} ${Math.abs(d)===1?'step':'steps'} 🎯`:'Already in your key 🎯',`Your voice: ${keyName(me)}. The song: ${keyName(song)}${d?', now moved to your key':''}. The speed does not change. Use − and + to fine-tune by ear.`);renderAll()}
   catch(e){note('Could not read the sound','This phone could not open the sound of the song or the video. '+(e&&e.message||''))}}
 /* line the song up with your video: compare when sounds start in each (every 20 ms) and find the best match */
 function onsets(x,sr){const hop=Math.round(sr/50),n=Math.floor(x.length/hop),o=new Float32Array(n);let prev=0;
   for(let f=0;f<n;f++){let e=0;for(let i=f*hop;i<(f+1)*hop;i++)e+=x[i]*x[i];e=Math.log(e/hop+1e-6);o[f]=Math.max(0,e-prev);prev=e}
   let m=0;for(const v of o)m+=v;m/=n||1;let sd=0;for(let i=0;i<n;i++){o[i]-=m;sd+=o[i]*o[i]}sd=Math.sqrt(sd/(n||1))||1;for(let i=0;i<n;i++)o[i]/=sd;return o}
-async function syncSong(a){const c=voiceClip();if(!c){note('Add your video first');return}showOv('Lining up the song with your video…','Comparing the beats and words. This stays on your phone.');
-  try{const v=await monoOf(await DB.get('files',c.fid),c.start,c.end),m=await monoOf(a.ai?await DB.get('files',a.ai.src):await trackBlob(a),0,0),cv=onsets(down(v.x,v.sr,11025),11025),sv=onsets(down(m.x,m.sr,11025),11025),M=Math.min(cv.length,1500),cc=[];
-    for(let o=0;o+M<=sv.length;o++){let s=0;for(let i=0;i<M;i++)s+=cv[i]*sv[o+i];cc.push(s/M);if(o%500===0){$('#ovBar').style.width=(o/sv.length*100)+'%';await tick0()}}
-    if(!cc.length){note('The song is shorter than your video','Use a longer version of the song, or set “Track from” yourself.');return}
-    let bi=0;for(let i=1;i<cc.length;i++)if(cc[i]>cc[bi])bi=i;const mean=cc.reduce((p,q)=>p+q,0)/cc.length,sd=Math.sqrt(cc.reduce((p,q)=>p+(q-mean)**2,0)/cc.length)||1,z=(cc[bi]-mean)/sd;
-    push();const i=S.clips.indexOf(c);Object.assign(a,{at:startOf(i),off:bi/50,to:Math.min(m.x.length/m.sr,bi/50+clen(c)),loop:false,g:c.id,lock:{cs:c.start,off:bi/50}});a.el.loop=false;
-    note(z>5?'Song lined up with your video 🔗':'Lined up as well as possible',`The song now starts at ${fmt(bi/50)} of the song, under clip ${i+1}.`+(z>5?'':' The match was not certain: play it, and move “Track from” a little if it sounds off.'));S.t=a.at;renderAll()}
-  catch(e){note('Could not read the sound',e&&e.message||'')}}
+/* the notes heard at each moment (how strong each of the 12 note names is), every `hop` seconds.
+   Used to find where in the song you are singing: it follows the tune, so drums and beats do not confuse it */
+async function chromaSeq(x,sr,hop){const R=11025,y=down(x,sr,R),N=2048,hp=Math.max(1,Math.round(hop*R)),F=Math.max(0,Math.floor((y.length-N)/hp)+1),C=new Float32Array(F*12),E=new Float32Array(F),
+    re=new Float32Array(N),im=new Float32Array(N),win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N)),b0=Math.ceil(100*N/R),b1=Math.floor(2000*N/R),pc=new Int8Array(b1+1);
+  for(let b=b0;b<=b1;b++)pc[b]=((Math.round(midiOf(b*R/N))%12)+12)%12;
+  for(let f=0;f<F;f++){const o=f*hp;for(let i=0;i<N;i++){re[i]=y[o+i]*win[i];im[i]=0}fftMag(re,im);const h=C.subarray(f*12,f*12+12);let e=0;
+    for(let b=b0;b<=b1;b++){const q=re[b]*re[b]+im[b]*im[b];h[pc[b]]+=q;e+=q}E[f]=e;
+    let m=0;for(let k=0;k<12;k++){h[k]=Math.sqrt(h[k]);m+=h[k]}m/=12;let n=0;for(let k=0;k<12;k++){h[k]-=m;n+=h[k]*h[k]}n=Math.sqrt(n)||1;for(let k=0;k<12;k++)h[k]/=n;
+    if(f%150===149)await tick0()}
+  return{C,E,F}}
+/* how well your singing (V) matches the song (M) at each start frame, with your notes d semitones above the song's */
+async function tuneScores(V,M,d,o0,o1){const idx=[],srt=[...V.E].sort((p,q)=>p-q),thr=(srt[Math.floor(srt.length*.9)]||0)*.05;for(let f=0;f<V.F;f++)if(V.E[f]>thr)idx.push(f);
+  const rk=new Int8Array(12);for(let k=0;k<12;k++)rk[k]=((k-d)%12+12)%12;const out=new Float32Array(Math.max(0,o1-o0));
+  for(let o=o0;o<o1;o++){let sc=0;for(const f of idx){const vi=f*12,si=(o+f)*12;if(si+12>M.C.length)break;for(let k=0;k<12;k++)sc+=V.C[vi+k]*M.C[si+rk[k]]}out[o-o0]=sc/(idx.length||1);if(o%400===399)await tick0()}
+  return out}
+/* line the song up with your video by the tune you sing (and find if you sing higher or lower than the song) */
+async function syncSong(a,quiet){const c=voiceClip();if(!c){note('Add your video first');return}if(!quiet)showOv('Lining up the song with your video…','Listening to the tune you sing. This stays on your phone.');
+  try{const bar=p=>$('#ovBar').style.width=Math.round(p*100)+'%',vEnd=Math.min(c.end,c.start+30),v=await monoOf(await DB.get('files',c.fid),c.start,vEnd),m=await monoOf(a.ai?await DB.get('files',a.ai.src):await trackBlob(a),0,0);bar(.1);
+    const H=.1,V=await chromaSeq(v.x,v.sr,H);bar(.2);const M=await chromaSeq(m.x,m.sr,H);bar(.4);const O=M.F-V.F+1;
+    if(O<1||!V.F){if(quiet)hideOv();note('The song is shorter than your video','Use a longer version of the song.');return}
+    let best={s:-1e9},b0={s:-1e9},all=null;
+    for(let d=-6;d<6;d++){const sc=await tuneScores(V,M,d,0,O);for(let o=0;o<O;o++){if(sc[o]>best.s)best={s:sc[o],o,d,sc};if(d===0&&sc[o]>b0.s)b0={s:sc[o],o,d,sc}}bar(.4+.5*(d+7)/12)}
+    if(best.d&&b0.s>=best.s*.9)best=b0;all=best.sc;
+    const mean=all.reduce((p,q)=>p+q,0)/all.length,sd=Math.sqrt(all.reduce((p,q)=>p+(q-mean)**2,0)/all.length)||1,z=(best.s-mean)/sd;
+    /* fine step: every 20 ms around the best place */
+    const h2=.02,t0=Math.max(0,best.o*H-.3),Vf=await chromaSeq(v.x,v.sr,h2),seg=await chromaSeq(m.x.subarray(Math.floor(t0*m.sr),Math.min(m.x.length,Math.ceil((t0+.6+v.x.length/v.sr+.2)*m.sr))),m.sr,h2),
+      O2=Math.max(1,seg.F-Vf.F+1),sc2=await tuneScores(Vf,seg,best.d,0,Math.min(O2,31));let bo=0;for(let o=1;o<sc2.length;o++)if(sc2[o]>sc2[bo])bo=o;const off=Math.max(0,t0+bo*h2);bar(1);
+    push();const i=S.clips.indexOf(c);Object.assign(a,{at:startOf(i),off,to:Math.min(m.x.length/m.sr,off+clen(c)),loop:false,g:c.id,lock:{cs:c.start,off}});a.el.loop=false;
+    const sure=z>4;if(sure&&best.d&&!a.semiSet)a.semi=best.d;
+    a.syncInfo={z,d:best.d};if(quiet){hideOv();return{z,d:best.d}}
+    note(sure?'Song lined up with your video 🔗':'Lined up as well as possible',`The song now starts at ${fmt(off)} of the song, under clip ${i+1}.`+(sure&&best.d?` You sing ${Math.abs(best.d)} ${Math.abs(best.d)===1?'step':'steps'} ${best.d>0?'higher':'lower'} than the song, so the music was moved to your key.`:'')+(sure?'':' The match was not certain: play it, and use “Music sooner” or “Music later” if it sounds off.'));S.t=a.at;renderAll()}
+  catch(e){if(quiet)hideOv();note('Could not read the sound',e&&e.message||'')}}
 
 /* ---------- AI vocal remover (works on mono songs too) ----------
    Kim Vocal 2, an MDX-Net model by KimberleyJensen, distributed with Ultimate Vocal Remover (UVR, by Anjok07 and aufr33),
@@ -1291,9 +1317,45 @@ const pCutQuick=()=>`<h3>Quick cut at the playhead</h3><div class="chips">${B('�
 function pSplit(){const c=S.sel;return`<div class="chips">${B('🔪 Split here','split','','pri')}${c.kind==='video'?B('❄️ Freeze frame','goFreeze'):''}${B('⧉ Copy','dup')}${B('🗑 Delete','del')}</div><p class="hint">The clip becomes two clips that you can move, trim or delete on their own. Freeze frame holds the picture still for 2 seconds.</p>`}
 function pSpeed(){const c=S.sel;if(c.kind!=='video')return`<p class="hint">Speed is for videos. For a photo, set how long it shows in Trim / Cut.</p>`;
   return`<div class="chips">${[[.25,'0.25× very slow'],[.5,'0.5× slow motion'],[1,'1× normal'],[1.5,'1.5×'],[2,'2× fast'],[4,'4× very fast']].map(([v,l])=>chip(l,'speed',v,c.speed==v)).join('')}</div>`+rng('Any speed','clip','speed',.1,4,.05,c.speed,'x')}
-function pVolume(){const c=S.sel;if(c.kind!=='video')return`<p class="hint">Photos have no sound. Add a song in Music.</p>`;
-  return rng('Volume','clip','vol',0,2,.05,c.vol,'p100')+`<div class="chips">${chip(c.vol?'🔇 Mute this clip':'🔊 Turn sound on','mute','',!c.vol)}${B('🔇 Mute all clips','muteAll')}${B('🔊 Sound on for all','unmuteAll')}</div><div class="chips">${B('🎵 Use as background music','soundAll')}${B('🎤 Voice effects (echo, KTV…)','goTool','vfx')}${B('🎚 Move the sound to its own track','extract')}</div>`}
-function pVfx(){const c=S.sel;let h=`<div class="chips">${B('🎤 Karaoke: sing with a song','sing','karaoke','pri')}${B('👯 Duet','sing','duet')}${B('🎥 Record a video','cam')}</div>`;
+function pVolume(){const c=S.sel;let h='';
+  if(c&&c.kind==='video')h+=rng('🎤 This video (your voice)','clip','vol',0,2,.05,c.vol,'p100')+`<div class="chips">${chip(c.vol?'🔇 Mute this video':'🔊 Turn sound on','mute','',!c.vol)}${S.clips.filter(x=>x.kind==='video').length>1?B('🔇 Mute all videos','muteAll')+B('🔊 Sound on for all','unmuteAll'):''}</div>`;
+  else if(c)h+=`<p class="hint">Photos have no sound.</p>`;
+  if(S.audios.length)h+=`<h3>Songs and sounds</h3>`+S.audios.map((a,i)=>rng((a.kind==='voice'?'🎙 ':'🎸 ')+esc(a.name.length>18?a.name.slice(0,17)+'…':a.name),'au'+i,'vol',0,1.5,.05,a.vol,'p100')).join('');
+  if(!h)h=`<p class="hint">Add a video or a song first.</p>`;
+  return h+`<div class="chips">${B('🎤 Sing with the original song','goTool','song')}${c&&c.kind==='video'?B('🎤 Voice effects (echo, KTV…)','goTool','vfx')+B('🎵 Use as background music','soundAll'):''}</div>`}
+/* ---------- sing with the original song: one simple screen ----------
+   pick the song once: it is lined up with your video and the singer is taken out by itself; then two sliders */
+const songTrack=()=>S.audios.find(a=>a.song)||S.audios.find(a=>a.kind==='music'&&!a.tune);
+const VOICE={get vol(){const c=voiceClip();return c?c.vol:1},set vol(v){S.clips.forEach(c=>{if(c.kind==='video'){c.vol=v;if(c.el&&c.el._g)c.el._g.gain.value=v*mixGain('orig')}})}};
+function pSong(){const c=voiceClip(),a=songTrack(),i=S.audios.indexOf(a);
+  if(!c)return`<p class="hint"><b>Step 1:</b> add the video of you singing (or record one).</p><div class="chips">${B('+ Add my video','add','','pri')}${B('🎥 Record a video','cam')}</div>`;
+  if(!a)return`<p class="hint"><b>Step 2:</b> pick the original song: an MP3, or a video that has the song in it.</p><div class="chips">${B('🎵 Pick the original song','songPick','','pri')}</div>`;
+  const ai=a.aiPart==='inst',quick=!a.aiPart&&a.part==='inst',full=!a.aiPart&&(a.part||'full')==='full';
+  return`<div class="chips"><b style="font-size:14px">🎵 ${esc(a.name)}</b>${B('Change song','songPick')}</div>`+
+    `<h3>How loud</h3>`+rng('🎤 My voice','voice','vol',0,2,.05,VOICE.vol,'p100')+rng('🎸 Music','au'+i,'vol',0,1.5,.05,a.vol,'p100')+
+    `<h3>The singer in the song</h3><div class="chips">${chip('🔇 Take out (quick)','part',i+':inst',quick)}${chip('🤖 Take out with AI (best)','aipart',i+':inst',ai)}${chip('🔊 Keep the singer','part',i+':full',full)}</div>`+
+    `<p class="hint">${a.mono&&!ai?'<b>This song is mono: the quick way cannot take the singer out. Tap “Take out with AI”.</b> ':''}Still hear the singer? Tap “Take out with AI”. The first time it downloads about ${SEP_MB} MB.</p>`+
+    `<h3>Timing</h3><div class="chips">${B('⏪ Music sooner','songNudge','.1')}${B('Music later ⏩','songNudge','-.1')}${B('🔗 Line up again','songSync')}</div><p class="hint">If the music is behind your singing, tap “Music sooner” a few times.</p>`+
+    `<h3>Key</h3><div class="chips">${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}</div>`+
+    `<div class="chips" style="margin-top:12px">${B('▶ Play from the start','songPlay','','pri')}${B('⬇️ Save video','goTool','export')}</div>`}
+/* open the song file, check it, line it up with the singing video and take the singer out */
+async function setupSong(f){pause();showOv('Getting the song ready…','Opening the song. This stays on your phone.');let mono=false,dur=0,buf=null;
+  try{buf=await new OfflineAudioContext(2,1,44100).decodeAudioData(await f.arrayBuffer());dur=buf.duration}
+  catch(e){note('This song could not be opened','Try an MP3 or M4A file, or a video that has the song in it.');return}
+  if(buf.numberOfChannels<2)mono=true;else{const L=buf.getChannelData(0),R=buf.getChannelData(1);let es=0,em=0;for(let k=0;k<L.length;k+=8){const d=L[k]-R[k],m=L[k]+R[k];es+=d*d;em+=m*m}mono=es<em*.01}
+  $('#ovBar').style.width='30%';
+  let a=await makeAudio(f,f.name.replace(/\.[^.]+$/,'')||'Song','music');
+  if(!(a.el.duration>0)){a.el.src=URL.createObjectURL(toWav(buf));await new Promise(r=>{a.el.onloadedmetadata=r;setTimeout(r,8000)})}
+  buf=null;if(!(a.el.duration>0)){note('This song could not be played','Try an MP3 or M4A copy of the song.');return}
+  push();S.audios.filter(x=>x.song).forEach(x=>x.el.pause());S.audios=S.audios.filter(x=>!x.song);
+  Object.assign(a,{song:true,dur:a.el.duration||dur,vol:.8,loop:false,fadeIn:false,fadeOut:false,duck:false,part:mono?'full':'inst',mono});a.el.loop=false;
+  S.mix='all';if(!S.clips.some(c=>c.kind==='video'&&c.vol))VOICE.vol=1;S.audios.push(a);
+  let z=null;if(voiceClip()){showOv('Lining up the song with your singing…','Comparing your video with the song.');z=await syncSong(a,true)}
+  hideOv();S.tab='song';S.t=a.at;renderAll();
+  if(mono){await setAiPart(a,'inst');renderAll()}
+  if(z&&z.z<=4)toast('Song added. Play it: if the timing is off, use “Music sooner” or “Music later”.');else toast((z?'🎵 Song lined up':'🎵 Song added')+(z&&z.d&&a.semi?', moved to your key':'')+(mono?'':', singer taken out')+'. Use the sliders for loudness.');
+  S.t=a.at;play()}
+function pVfx(){const c=S.sel;let h=`<div class="chips">${B('🎵 Sing with the original song','goTool','song','pri')}${B('🎤 Karaoke: sing with a song','sing','karaoke')}${B('👯 Duet','sing','duet')}${B('🎥 Record a video','cam')}</div>`;
   if(!c||c.kind!=='video')return h+`<p class="hint">Tap a video in the timeline, or record one. Effects for a song or voiceover are in Music, under each track.</p>`+pTuneSet();
   const tu=tunedOf(c);
   h+=`<h3>Auto-tune for clip ${S.clips.indexOf(c)+1}</h3><div class="chips">${tu?B('✨ Auto-tune again','tune','','pri')+B('Remove auto-tune','untune'):B('✨ Auto-tune this voice','tune','','pri')}${B('🎯 Score my singing','score')}</div>`+pTuneSet();
@@ -1356,11 +1418,11 @@ function pChar(t){const T=Math.max(total(),t.end,1);return`<h3>Character</h3><di
   `<div class="row"><span>Colour</span><input type="color" data-o="text" data-k="color" value="${t.color}"><span style="width:auto">Mouth moves with sound</span><input type="checkbox" data-o="text" data-k="lip" ${t.lip?'checked':''}></div>`+rng('Size','text','size',30,260,1,t.size,'n')+
   `<h3>Speech bubble</h3><textarea data-o="text" data-k="say" rows="1" placeholder="What should it say?">${esc(t.say||'')}</textarea><h3>Timing</h3>`+rng('Appears','text','start',0,T.toFixed(2),.05,t.start,'s')+rng('Disappears','text','end',0,T.toFixed(2),.05,t.end,'s')+
   `<div class="chips">${B('+ Another character','charMenu')}${B('⧉ Copy','dupText')}${B('🗑 Delete','delText')}</div><p class="hint">Drag the character on the preview to move it. To make it talk, record your voice and tick “Mouth moves with sound”.</p>`}
-function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B('🎵 Add a song or recording','addMusic','','pri')}${B(vrec?'⏹ Stop recording':'🎙 Record your voice','voice','',vrec?'rec':'')}${S.sel&&S.sel.kind==='video'?B('🎵 Use selected video as background music','soundAll')+B('🎚 Move clip sound to a track','extract'):''}${S.audios.length||S.clips.length?B('🎧 Get MP3','mp3'):''}</div>`+
-  `<h3>Sound effects (added at the playhead)</h3><div class="chips">${SFX.map(x=>B(x,'sfx',x)).join('')}</div>`+
+function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B('🎤 Sing with the original song','goTool','song','pri')}${B('🎵 Add a song or recording','addMusic')}${B(vrec?'⏹ Stop recording':'🎙 Record your voice','voice','',vrec?'rec':'')}${S.sel&&S.sel.kind==='video'?B('🎵 Use selected video as background music','soundAll')+B('🎚 Move clip sound to a track','extract'):''}${S.audios.length||S.clips.length?B('🎧 Get MP3','mp3'):''}</div>`+
+  `<details class="more"><summary>More: sound effects, made-up music, what plays</summary><h3>Sound effects (added at the playhead)</h3><div class="chips">${SFX.map(x=>B(x,'sfx',x)).join('')}</div>`+
   `<h3>Make original music</h3><div class="chips">${Object.keys(STY).map(x=>B('🎵 '+x,'genMusic',x)).join('')}</div>`+
   `<h3>What plays (and is saved)</h3><div class="chips">${Object.entries(MIX).map(([k,l])=>chip(l,'mix',k,S.mix===k)).join('')}</div>`+
-  `<h3>Moving bars that follow the sound</h3><div class="chips">${VIZ.map(v=>chip(v,'viz',v,S.viz===v)).join('')}<input type="color" data-o="S" data-k="vizC" value="${S.vizC}" aria-label="Colour"></div>`;
+  `<h3>Moving bars that follow the sound</h3><div class="chips">${VIZ.map(v=>chip(v,'viz',v,S.viz===v)).join('')}<input type="color" data-o="S" data-k="vizC" value="${S.vizC}" aria-label="Colour"></div></details>`;
   if(!S.audios.length)return h+`<p class="hint">Singing over a song? Add the song (an MP3, or a video of it). Under the song you can mute the singer or the music, move it to your key with “Match my voice”, and line it up with “Sync to my video”. Music works on its own too: add a song and tap play. Your voice is recorded from the playhead while the video plays.</p>`;
   return h+`<h3>Your sound tracks</h3><div class="list">`+S.audios.map((a,i)=>`<div class="item"><div class="top"><b>${ic(a.kind==='voice'?'mic':'music')}${esc(a.name)}</b>${a.kind==='voice'?B('✨ Auto-tune','tuneTrack',i):''}${B(a.kind==='voice'?'Mark as music':'Mark as voice','swapKind',i)}${B('🗑','delAudio',i)}</div>`+rng('Volume','au'+i,'vol',0,1.5,.05,a.vol,'p100')+rng('Starts at','au'+i,'at',0,T,.05,a.at,'s')+
    rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,!a.aiPart&&(a.part||'full')===k)).join('')}${!a.tune&&a.kind==='music'?Object.entries(AIP).map(([k,l])=>chip(l,'aipart',i+':'+k,a.aiPart===k)).join(''):''}</div>${a.kind==='music'&&!a.tune?`<p class="hint">The plain buttons work on stereo songs. For a mono song, or when the plain ones leave the singer in, use the 🤖 AI buttons.${a.aiPart&&a.ai&&(a.off<a.ai.from-.05||(a.to||1e9)>a.ai.to+.05)?' <b>You changed the part of the song: tap the AI button again to redo it.</b>':''}</p>`:''}${a.kind==='music'&&!a.tune?`<div class="chips"><b style="font-size:13px">Key</b>${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}${B('🔗 Sync to my video','syncSong',i)}</div>`:''}`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
@@ -1393,7 +1455,8 @@ const TOOLS=[
   ['freeze','freeze','Freeze frame',pFreeze,0,'edit','Stop the video still on one moment, then play on','Move the playhead to the moment you want to stop, then tap Freeze here.'],
   ['split','split','Split',pSplit,1,'edit','Cut a clip in two at the playhead','Move the playhead to where you want to cut, then tap Split here.'],
   ['speed','speed','Speed',pSpeed,1,'edit','Slow motion or fast forward','Pick a speed. Less than 1× is slow motion.'],
-  ['volume','volume','Volume',pVolume,1,'edit','Make a clip louder, quieter or silent','Slide to change how loud this clip is.'],
+  ['volume','volume','Volume',pVolume,0,'edit','Make your voice, a clip or the music louder or quieter','Slide to change how loud each sound is.'],
+  ['song','headphones','Sing with the original song',pSong,0,'add','Your singing video + the real song: singer taken out, lined up, two volume sliders','Pick the song. The app lines it up and takes the singer out by itself.'],
   ['vfx','mic','Voice and auto-tune',pVfx,0,'edit','Auto-tune, echo, KTV, concert, deep voice and more for a video\'s sound','Pick an effect. The video plays so you can hear it.'],
   ['crop','crop','Crop and rotate',pCrop,1,'edit','Zoom in, turn or mirror a clip','Zoom in to cut off the edges, then move the picture.'],
   ['reverse','reverse','Reverse',pReverse,1,'edit','Play a clip backwards','Makes the selected video play backwards.'],
@@ -1422,7 +1485,7 @@ const TOOLS=[
   ['photo','camera','Save a photo of this frame',pPhoto,0,'save','Save the picture at the playhead, or make a collage','Saves the picture at the playhead as a photo.'],
   ['photoed','brush','Edit a photo',null,0,'save','Open the photo editor']];
 const TOOL=Object.fromEntries(TOOLS.map(t=>[t[0],t]));
-const BAR=[['media','plus','Add'],['trim','scissors','Cut'],['freeze','freeze','Freeze'],['text','type','Text'],['audio','music','Music'],['vfx','mic','Voice FX'],['fx','filter','Filters'],['speed','speed','Speed'],['sticker','sticker','Stickers'],['canvas','canvas','Canvas']];
+const BAR=[['media','plus','Add'],['song','headphones','Song'],['volume','volume','Volume'],['trim','scissors','Cut'],['audio','music','Music'],['vfx','mic','Voice FX'],['text','type','Text'],['fx','filter','Filters'],['freeze','freeze','Freeze'],['speed','speed','Speed'],['sticker','sticker','Stickers'],['canvas','canvas','Canvas']];
 const GROUPS=[['edit','Edit clips'],['add','Add'],['look','Look'],['smart','Smart tools'],['save','Save']];
 $('#tabsc').innerHTML=BAR.map(([k,i,l])=>`<button data-tab="${k}"><span>${ic(i)}</span>${l}</button>`).join('');
 $('#moreB').innerHTML=`<span>${ic('more')}</span>More`;
@@ -1543,10 +1606,12 @@ const A={
   tPos:v=>{push();S.selText.y=+v;S.selText.x=.5},
   async dupText(){const o=S.selText,t={...o,id:uid++,y:Math.min(.95,o.y+.08)};if(o.kind==='pip'&&o.mk==='video')try{t.el=await loadVideo(o.el.src)}catch(e){return}push();S.texts.push(t);S.selText=t},
   delText(){push();const t=S.selText;if(t.el&&t.mk==='video')t.el.pause();S.texts.splice(S.texts.indexOf(t),1);S.selText=null},
+  songPick:()=>$('#songIn').click(),songSync:async()=>{const a=songTrack();if(!a)return;await syncSong(a);S.t=a.at;play()},songPlay:()=>{const a=songTrack();S.t=a?a.at:0;play()},
+  songNudge:v=>{const a=songTrack();if(!a)return;push();const d=+v;if(a.lock)a.lock.off=Math.max(0,a.lock.off+d);else a.off=Math.max(0,(a.off||0)+d);lockTracks();toast(d>0?'⏪ Music 0.1 s sooner':'⏩ Music 0.1 s later');S.t=Math.max(a.at,S.t-2);play()},
   addMusic:()=>audIn.click(),voice:toggleVoice,
   delAudio:v=>{push();const a=S.audios.splice(+v,1)[0];a.el.pause()},
   extract:extractAudio,mix:v=>{S.mix=v;if(!S.playing)play()},viz:v=>{S.viz=v;if(v!=='None'&&!S.playing)play()},
-  semi:v=>{const[i,d]=v.split(':').map(Number);const a=S.audios[i];push();a.semi=clamp((a.semi||0)+d,-7,7);S.t=a.at;play()},matchKey:v=>matchKey(S.audios[+v]),syncSong:v=>syncSong(S.audios[+v]),
+  semi:v=>{const[i,d]=v.split(':').map(Number);const a=S.audios[i];push();a.semi=clamp((a.semi||0)+d,-7,7);a.semiSet=true;S.t=a.at;play()},matchKey:v=>matchKey(S.audios[+v]),syncSong:v=>syncSong(S.audios[+v]),
   aipart:async v=>{const[i,p]=v.split(':');const a=S.audios[+i];await setAiPart(a,p);S.t=a.at;play()},
   part:async v=>{const[i,p]=v.split(':');const a=S.audios[+i];if(a.aiPart)await setAiPart(a,null);push();a.part=p;S.t=a.at;play()},
   mp3:()=>exportMp3(),
@@ -1579,7 +1644,7 @@ const A={
 const KEEP_PLAY=['voice','mix','viz','part','semi'];
 $('#clipbar').addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(!f)return;if(S.playing)pause();Promise.resolve(f(t.dataset.v)).then(renderAll)});
 panel.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=A[t.dataset.act];if(!f)return;if(S.playing&&!KEEP_PLAY.includes(t.dataset.act))pause();Promise.resolve(f(t.dataset.v)).then(renderAll)});
-function obj(o){if(o==='AI')return AIc;if(o==='clip')return S.sel;if(o==='text')return S.selText;if(o==='S')return S;if(o&&o.startsWith('au'))return S.audios[+o.slice(2)]}
+function obj(o){if(o==='AI')return AIc;if(o==='voice')return VOICE;if(o==='clip')return S.sel;if(o==='text')return S.selText;if(o==='S')return S;if(o&&o.startsWith('au'))return S.audios[+o.slice(2)]}
 panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.dataset.o;if(!k)return;const o=obj(on);if(!o)return;mark();
   o[k]=el.type==='checkbox'?el.checked:(el.type==='range'?+el.value:el.value);
   if(on==='clip'&&o.kind==='video'){if(k==='start'&&o.start>o.end-.1){o.start=Math.max(0,o.end-.1);el.value=o.start}if(k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}}
@@ -1617,6 +1682,7 @@ v2mIn.onchange=()=>{const f=v2mIn.files[0];v2mIn.value='';if(f)videoToMp3(f)};
 $('#expB').onclick=()=>goTool('export');
 fileIn.onchange=async()=>{const fs=[...fileIn.files];fileIn.value='';fileIn.accept='video/*,image/*';const sl=S.slideNext;S.slideNext=false;const n0=S.clips.length;await addFiles(fs);if(sl)makeSlideshow(n0)};
 fileIn.addEventListener('cancel',()=>{fileIn.accept='video/*,image/*';S.slideNext=false});
+$('#songIn').onchange=async()=>{const f=$('#songIn').files[0];$('#songIn').value='';if(f)await setupSong(f)};
 audIn.onchange=async()=>{const fs=[...audIn.files];audIn.value='';if(!fs.length)return;push();const bad=[];for(const f of fs){const a=await makeAudio(f,f.name.replace(/\.[^.]+$/,'')+(/^video|\.(mp4|mov|webm|mkv|m4v)$/i.test(f.type||f.name)?' (sound)':''),/rec|voice|audio_|ptt/i.test(f.name)?'voice':'music');if(!a.el.duration){bad.push(f.name);continue}a.el.loop=a.loop;S.audios.push(a)}S.tab='audio';renderAll();if(bad.length)note('Could not play: '+bad.join(', ')+'. Try an MP3 or M4A copy.')};
 let drag=null,downAt=null;
 const cpos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
