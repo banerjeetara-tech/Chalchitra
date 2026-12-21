@@ -25,7 +25,7 @@ The bar at the top always has **Home**, **Photo**, **Video** and **Pro**. The ap
 
 The first screen. It asks "What do you want to make today?" and shows big cards:
 
-- **Photos:** Edit a photo · Add text or stickers · Remove background · Colour pop and outfit colour (person in colour, the rest black & white; change the colour of their clothes — works on videos too, under **Person** in the studio) · Smooth skin and fix spots · Make a collage (2 to 6 photos) · Pro colour grading
+- **Photos:** Edit a photo · Add text or stickers · Remove background · Colour pop and outfit colour (in the Photo editor: tap one person to keep them in colour, the rest black & white; change the colour of their clothes. For videos: **Person** in the studio) · Smooth skin and fix spots · Make a collage (2 to 6 photos) · Pro colour grading
 - **Videos:** Make a video · Record a video · Join videos · Cut or trim a video · Photos to slideshow · Add music · Auto captions · Slow motion or speed up · Film looks for one clip
 - **Sing and sound:** Sing karaoke · Duet · Auto-tune a video · Echo and voice effects · Get MP3 from a video
 
