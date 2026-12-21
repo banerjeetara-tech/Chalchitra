@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <title>Chalchitra Video editor</title>
 <script>try{if(localStorage.getItem('chal_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}if(/[?&]embed\b/.test(location.search))document.documentElement.classList.add('embed');</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 header{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 12px;background:var(--pn);border-bottom:1px solid var(--ln);min-height:58px}
 header h1{font-size:19px;font-weight:700;flex:1;display:flex;align-items:center;gap:9px;letter-spacing:-.2px;min-width:0;white-space:nowrap}
 #ttl{overflow:hidden;text-overflow:ellipsis}
-header h1 .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--ac),#7a5af8);color:#fff;display:grid;place-items:center;flex:none}
+header h1 .logo{width:30px;height:30px;border-radius:9px;background:none;color:#fff;display:grid;place-items:center;flex:none}
 header h1 .logo .i{width:16px;height:16px}
 .embed header{min-height:54px;padding:5px 8px}
 .embed header h1{font-size:17px}
@@ -1750,7 +1750,7 @@ function setTheme(t){const d=t==='dark';document.documentElement.classList.toggl
 setTheme(document.documentElement.classList.contains('dark')?'dark':'light');
 $('#themeB').onclick=()=>{const t=document.documentElement.classList.contains('dark')?'light':'dark';setTheme(t);try{localStorage.setItem('chal_theme',t)}catch(e){}};
 $('#homeB').innerHTML=ic('home');$('#homeB').onclick=()=>{if(S.playing)pause();saveNow();try{parent.postMessage({type:'chal-home'},'*')}catch(e){}};
-$('header .logo').innerHTML=ic('play','f');$('#undoB').innerHTML=ic('undo');$('#redoB').innerHTML=ic('redo');$('#expB').innerHTML=ic('save')+'Save video';$('#fullB').innerHTML=ic('expand')+'Preview';$('#fpClose').innerHTML=ic('x')+'Close';$('#fullB').onclick=openFull;$('#fpClose').onclick=closeFull;$('#fpPlay').onclick=()=>S.playing?pause():play();
+$('header .logo').innerHTML='<svg viewBox="0 0 512 512" width="100%" height="100%" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#6b3558"/><g fill="#f3ece2"><path d="M112 222h288v150a28 28 0 0 1-28 28H140a28 28 0 0 1-28-28z"/><path d="M106 182l276-74a14 14 0 0 1 17 10l10 37-288 77-10-36a14 14 0 0 1 10-17z"/></g><g fill="#6b3558"><path d="M156 147l44 46 34-9-44-46zM240 125l44 46 34-9-44-46zM324 103l44 46 20-5-10-37z"/><path d="M228 262v100l82-50z"/></g></svg>';$('#undoB').innerHTML=ic('undo');$('#redoB').innerHTML=ic('redo');$('#expB').innerHTML=ic('save')+'Save video';$('#fullB').innerHTML=ic('expand')+'Preview';$('#fpClose').innerHTML=ic('x')+'Close';$('#fullB').onclick=openFull;$('#fpClose').onclick=closeFull;$('#fpPlay').onclick=()=>S.playing?pause():play();
 $('#layB').innerHTML=ic('layers')+'Layers';
 addEventListener('storage',e=>{if(e.key==='chal_theme')setTheme(e.newValue)});
 let booted=false;const handed=[];

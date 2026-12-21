@@ -114,3 +114,7 @@ When you change any file, also raise the number in `const C = 'chalchitra-v…'`
 ## Credits
 
 - AI vocal remover: the **Kim Vocal 2** MDX-Net model by **KimberleyJensen**, distributed with **Ultimate Vocal Remover** (UVR) by **Anjok07** and **aufr33**; MDX-Net architecture by **kuielab** (Woosung Choi, Minseok Kim et al.). The model's author allows free use, including commercial use. It runs with ONNX Runtime Web.
+
+## Look
+
+Mint colours: a teal accent on soft mint backgrounds, with coral for delete and record. The app icon is a cream clapperboard on plum, in the same flat style as its sister apps. It comes as `icon.svg`, plus `icon-192.png` and `icon-512.png` for phones.

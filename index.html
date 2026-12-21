@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <title>Chalchitra · Photo and video editor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1412,7 +1412,7 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 </defs></svg>
 <div id="app" data-tool="view" data-sec="home" data-theme="light">
   <header id="top">
-    <div class="brand"><svg class="bmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c1a8"/><stop offset="1" stop-color="#0d9488"/></linearGradient></defs><rect x="40" y="96" width="432" height="320" rx="72" fill="url(#bmg)"/><g fill="#fff"><rect x="76" y="128" width="30" height="24" rx="8" opacity=".55"/><rect x="76" y="244" width="30" height="24" rx="8" opacity=".55"/><rect x="76" y="360" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="128" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="244" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="360" width="30" height="24" rx="8" opacity=".55"/><path d="M216 186c0-10 11-16 19-11l104 66c8 5 8 17 0 22l-104 66c-8 5-19-1-19-11z"/></g></svg><span>Chal<b>chitra</b></span></div>
+    <div class="brand"><svg class="bmark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#6b3558"/><g fill="#f3ece2"><path d="M112 222h288v150a28 28 0 0 1-28 28H140a28 28 0 0 1-28-28z"/><path d="M106 182l276-74a14 14 0 0 1 17 10l10 37-288 77-10-36a14 14 0 0 1 10-17z"/></g><g fill="#6b3558"><path d="M156 147l44 46 34-9-44-46zM240 125l44 46 34-9-44-46zM324 103l44 46 20-5-10-37z"/><path d="M228 262v100l82-50z"/></g></svg><span>Chal<b>chitra</b></span></div>
     <nav id="secs" aria-label="Sections"><button type="button" data-sec="home" aria-pressed="true"><svg class="hi" aria-hidden="true"><use href="#h-home"/></svg><span>Home</span></button><button type="button" data-sec="easy" aria-pressed="false"><svg class="hi" aria-hidden="true"><use href="#h-photo"/></svg><span>Photo</span></button><button type="button" data-sec="studio" aria-pressed="false"><svg class="hi" aria-hidden="true"><use href="#h-video"/></svg><span>Video</span></button><button type="button" id="secs-pro" aria-haspopup="menu" aria-expanded="false" aria-pressed="false" aria-label="Pro tools"><svg class="hi" aria-hidden="true"><use href="#h-sliders"/></svg><span>Pro</span><svg class="hi chev" aria-hidden="true"><use href="#h-chevd"/></svg></button></nav>
     <button class="ib" id="b-lib" data-tip="Library  G" aria-label="Library"><svg class="i"><use href="#i-grid"/></svg></button>
     <button class="btn pri pro-only only-d" id="b-open"><svg class="i"><use href="#i-open"/></svg>Open photo</button>
@@ -9488,7 +9488,7 @@ function buildHome() {
   const root = $('#home'); const w = el('div', 'hwrap');
   const hero = el('div', 'hhero');
   const txt = el('div', 'htext');
-  txt.innerHTML = `<div class="hbrand"><svg viewBox="0 0 512 512" aria-hidden="true"><rect x="40" y="96" width="432" height="320" rx="72" fill="#0d9488"/><path fill="#fff" d="M216 186c0-10 11-16 19-11l104 66c8 5 8 17 0 22l-104 66c-8 5-19-1-19-11z"/></svg><span>Chal<b>chitra</b></span></div><h1>What do you want to make today?</h1><p>Tap a task below. We open the right tools for you, and you can change anything later.</p>`;
+  txt.innerHTML = `<div class="hbrand"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#6b3558"/><g fill="#f3ece2"><path d="M112 222h288v150a28 28 0 0 1-28 28H140a28 28 0 0 1-28-28z"/><path d="M106 182l276-74a14 14 0 0 1 17 10l10 37-288 77-10-36a14 14 0 0 1 10-17z"/></g><g fill="#6b3558"><path d="M156 147l44 46 34-9-44-46zM240 125l44 46 34-9-44-46zM324 103l44 46 20-5-10-37z"/><path d="M228 262v100l82-50z"/></g></svg><span>Chal<b>chitra</b></span></div><h1>What do you want to make today?</h1><p>Tap a task below. We open the right tools for you, and you can change anything later.</p>`;
   hero.innerHTML = HOME_ART; hero.append(txt);
   const cont = el('div', 'hcont'); cont.id = 'h-cont';
   const steps = el('div', 'hsteps'); steps.setAttribute('aria-label', 'How it works');
