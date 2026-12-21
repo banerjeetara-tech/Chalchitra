@@ -6,9 +6,14 @@
   "scope": ".",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f3f4f8",
+  "background_color": "#f2f8f7",
   "theme_color": "#ffffff",
-  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
   "shortcuts": [
     { "name": "Edit a photo", "url": "./#photo" },
     { "name": "Make a video", "url": "./#video" }

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <title>Chalchitra · Photo and video editor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1081,7 +1081,7 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
 @media (max-width:820px), (pointer:coarse) and (max-height:500px){#invite{top:48px}}
 
 /* ================= Chalchitra: brand, accent, the three sections ================= */
-:root{--ac:#2f6bff;--ac2:#5b8cff;--acg:linear-gradient(135deg,#2f6bff,#5b8cff);--ach:#1f57e6}
+:root{--ac:#0d9488;--ac2:#22c1a8;--acg:linear-gradient(135deg,#0d9488,#22c1a8);--ach:#0b7a70}
 .brand{letter-spacing:.12em}
 .brand .bmark{width:22px;height:22px;flex:none;display:block}
 .brand b{font-weight:600;color:var(--ac)}
@@ -1122,23 +1122,23 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
   --bg0:#0f1115; --bg1:#171a20; --bg2:#1e222a; --bg3:#262b35; --bg4:#313744;
   --ln:#272b34; --ln2:#343a46; --ln3:#4a5160;
   --t1:#f2f4f8; --t2:#b4bac7; --t3:#7d8494; --t4:#5b6170; --bench:#0b0c0f;
-  --ac:#5b8cff; --ach:#7aa2ff; --acs:#1c2747; --ac2:#8fb0ff; --acg:linear-gradient(135deg,#5b8cff,#2f6bff);
-  --okc:#12b76a; --wrn:#f79009; --dng:#e5484d; --blu:#5b8cff;
+  --ac:#22c1a8; --ach:#5eead4; --acs:#12302d; --ac2:#7dd3c7; --acg:linear-gradient(135deg,#22c1a8,#0d9488);
+  --okc:#12b76a; --wrn:#f79009; --dng:#ef5b4c; --blu:#22c1a8;
   --sh1:0 1px 2px rgba(0,0,0,.35); --sh2:0 8px 24px rgba(0,0,0,.35);
   --card:#171a20; --toph:56px;
   --f:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 html{background:#0f1115}
-html[data-theme="light"],html[data-theme="light"] body{background:#f3f4f8}
+html[data-theme="light"],html[data-theme="light"] body{background:#f2f8f7}
 #app[data-theme="light"]{
-  --bg0:#f3f4f8; --bg1:#ffffff; --bg2:#f3f4f8; --bg3:#e9ecf2; --bg4:#dde1e9;
-  --ln:#e3e6ee; --ln2:#d6dae3; --ln3:#b9bfcc;
-  --t1:#14161c; --t2:#4b5262; --t3:#8a91a1; --t4:#a8aebb; --bench:#e9ebf1;
-  --ac:#2f6bff; --ach:#1f57e6; --acs:#e8efff; --ac2:#5b8cff; --acg:linear-gradient(135deg,#2f6bff,#5b8cff);
+  --bg0:#f2f8f7; --bg1:#ffffff; --bg2:#f2f8f7; --bg3:#e9ecf2; --bg4:#dde1e9;
+  --ln:#dbe9e6; --ln2:#d6dae3; --ln3:#b9bfcc;
+  --t1:#14161c; --t2:#4b5262; --t3:#8a91a1; --t4:#a8aebb; --bench:#e3efed;
+  --ac:#0d9488; --ach:#0b7a70; --acs:#dcf3f0; --ac2:#22c1a8; --acg:linear-gradient(135deg,#0d9488,#22c1a8);
   --sh1:0 1px 2px rgba(16,24,40,.06); --sh2:0 8px 24px rgba(16,24,40,.08); --card:#ffffff;
 }
 /* things that float on the picture keep a dark glass in both themes */
-#app[data-theme="light"] #view>:not(canvas){--bg0:#0f1115;--bg1:#171a20;--bg2:#1e222a;--bg3:#262b35;--bg4:#313744;--ln:#272b34;--ln2:#343a46;--ln3:#4a5160;--t1:#f2f4f8;--t2:#b4bac7;--t3:#7d8494;--t4:#5b6170;--ac:#5b8cff;--acs:#1c2747}
+#app[data-theme="light"] #view>:not(canvas){--bg0:#0f1115;--bg1:#171a20;--bg2:#1e222a;--bg3:#262b35;--bg4:#313744;--ln:#272b34;--ln2:#343a46;--ln3:#4a5160;--t1:#f2f4f8;--t2:#b4bac7;--t3:#7d8494;--t4:#5b6170;--ac:#22c1a8;--acs:#12302d}
 body{font-size:13px}
 #app{font-family:var(--f)}
 svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
@@ -1178,7 +1178,7 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .btn{height:36px;padding:0 14px;border-radius:12px;font-weight:600;font-size:13.5px;gap:7px}
 .btn.ln{border:1px solid var(--ln2);background:var(--bg1);color:var(--t1)}
 .btn.ln:hover{background:var(--bg2)}
-.btn.pri,#app[data-theme="light"] .btn.pri{background:var(--ac);color:#fff;border-color:var(--ac);box-shadow:0 1px 2px rgba(47,107,255,.25)}
+.btn.pri,#app[data-theme="light"] .btn.pri{background:var(--ac);color:#fff;border-color:var(--ac);box-shadow:0 1px 2px rgba(13,148,136,.25)}
 .btn.pri:hover,#app[data-theme="light"] .btn.pri:hover{background:var(--ach);color:#fff}
 .btn.big{height:48px;border-radius:14px;font-size:15px}
 .ib{border-radius:12px;width:36px;height:36px}
@@ -1230,12 +1230,12 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 
 /* ---- welcome screen of the pro Photo section ---- */
 #invite,#app[data-theme="light"] #invite{background:var(--bg0)}
-#app[data-theme="light"] #view>#invite{--bg0:#f3f4f8;--bg1:#ffffff;--bg2:#f3f4f8;--bg3:#e9ecf2;--bg4:#dde1e9;--ln:#e3e6ee;--ln2:#d6dae3;--ln3:#b9bfcc;--t1:#14161c;--t2:#4b5262;--t3:#8a91a1;--t4:#a8aebb;--ac:#2f6bff;--acs:#e8efff;color-scheme:light;color:var(--t1)}
+#app[data-theme="light"] #view>#invite{--bg0:#f2f8f7;--bg1:#ffffff;--bg2:#f2f8f7;--bg3:#e9ecf2;--bg4:#dde1e9;--ln:#dbe9e6;--ln2:#d6dae3;--ln3:#b9bfcc;--t1:#14161c;--t2:#4b5262;--t3:#8a91a1;--t4:#a8aebb;--ac:#0d9488;--acs:#dcf3f0;color-scheme:light;color:var(--t1)}
 #invite h4{font-weight:700;color:var(--t1)}
 #invite p{color:var(--t2);font-size:15px}
 #invite .imark{letter-spacing:0;text-transform:none;font-size:15px;font-weight:700;color:var(--t1)}
 #invite .imark i{width:14px;height:14px;border-radius:5px;background:var(--acg);box-shadow:none}
-#invite .big,#app[data-theme="light"] #invite .big{background:var(--ac);color:#fff;border-radius:14px;box-shadow:0 6px 16px rgba(47,107,255,.25)}
+#invite .big,#app[data-theme="light"] #invite .big{background:var(--ac);color:#fff;border-radius:14px;box-shadow:0 6px 16px rgba(13,148,136,.25)}
 #invite .big:hover{background:var(--ach)}
 #invite .ilab{text-transform:none;letter-spacing:0;font-size:14px;color:var(--t1);font-weight:600}
 #invite .itile canvas{border-radius:14px;box-shadow:var(--sh2)}
@@ -1266,8 +1266,8 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .hhero .hbrand svg{width:26px;height:26px}
 .hhero .htheme{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.75);color:var(--t1);box-shadow:var(--sh1)}
 #app[data-theme="dark"] .hhero .htheme{background:rgba(255,255,255,.08)}
-.hil .s1{fill:#ffffff}.hil .s2{fill:#d6e2ff}.hil .s3{fill:#2f6bff}.hil .s4{fill:#8fb0ff}.hil .s5{fill:#1d2b52}.hil .s6{fill:#ffd166}.hil .s7{fill:#7a5af8}.hil .s8{fill:#bfd0ff}.hil .sh{fill:#1d2b52;opacity:.10}
-.hil .ln{fill:none;stroke:#2f6bff;stroke-width:3;stroke-linecap:round}
+.hil .s1{fill:#ffffff}.hil .s2{fill:#ccefe9}.hil .s3{fill:#0d9488}.hil .s4{fill:#7dd3c7}.hil .s5{fill:#134e4a}.hil .s6{fill:#ffd166}.hil .s7{fill:#7a5af8}.hil .s8{fill:#b3e6de}.hil .sh{fill:#134e4a;opacity:.10}
+.hil .ln{fill:none;stroke:#0d9488;stroke-width:3;stroke-linecap:round}
 .hil .w{fill:#fff}
 #app[data-theme="dark"] .hil .s1{fill:#232a3a}#app[data-theme="dark"] .hil .s2{fill:#2a3a66}#app[data-theme="dark"] .hil .s5{fill:#0d1222}#app[data-theme="dark"] .hil .s8{fill:#33467a}#app[data-theme="dark"] .hil .sh{fill:#000;opacity:.3}
 .hcont{display:flex;flex-direction:column;gap:10px;margin-top:14px}
@@ -1292,12 +1292,12 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .htask{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:0;min-height:128px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--ln);box-shadow:var(--sh1),var(--sh2);text-align:left;color:var(--t1);transition:transform .12s,box-shadow .15s}
 .htask:active{transform:scale(.98)}
 @media (hover:hover){.htask:hover{box-shadow:0 2px 4px rgba(16,24,40,.06),0 14px 32px rgba(16,24,40,.12)}}
-.htask .tic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--tb,#e8efff);color:var(--tc,#2f6bff)}
+.htask .tic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--tb,#dcf3f0);color:var(--tc,#0d9488)}
 .htask b{display:block;margin-top:12px;font-size:15px;font-weight:600;line-height:1.25;letter-spacing:-.005em}
 .htask small{display:block;margin-top:4px;font-size:12.5px;line-height:1.35;color:var(--t2)}
 .htask .need{position:absolute;right:12px;top:14px;font-size:11px;font-weight:600;color:var(--t3);display:flex;align-items:center;gap:3px}
 .htask .need svg{width:14px;height:14px;stroke-width:2}
-.htask.hero{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:84px;padding:16px;background:var(--acg);border:0;color:#fff;box-shadow:0 10px 24px rgba(47,107,255,.28)}
+.htask.hero{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:84px;padding:16px;background:var(--acg);border:0;color:#fff;box-shadow:0 10px 24px rgba(13,148,136,.28)}
 .htask.hero .tic{background:rgba(255,255,255,.2);color:#fff;width:52px;height:52px;border-radius:14px}
 .htask.hero b{margin:0;font-size:17px;font-weight:700}
 .htask.hero small{color:rgba(255,255,255,.88);font-size:13px}
@@ -1308,8 +1308,8 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .htask.wide .tx{flex:1}
 .htask .go{color:var(--t3);margin-left:auto}
 .htask .tag{font-style:normal;font-size:11px;font-weight:700;height:20px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;background:var(--bg3);color:var(--t2)}
-.t-blue{--tb:#e8efff;--tc:#2f6bff}.t-violet{--tb:#efeafe;--tc:#6e4ff6}.t-green{--tb:#e3f8ee;--tc:#0e9f5d}.t-pink{--tb:#fde9f2;--tc:#d63a7c}.t-cyan{--tb:#e0f5fa;--tc:#0b8fb0}.t-indigo{--tb:#e9ebff;--tc:#4851e0}.t-slate{--tb:#eceff4;--tc:#3d4658}
-#app[data-theme="dark"] .t-blue{--tb:#1c2747;--tc:#8fb0ff}#app[data-theme="dark"] .t-violet{--tb:#2a2147;--tc:#b9a6ff}#app[data-theme="dark"] .t-green{--tb:#13301f;--tc:#5fd69b}#app[data-theme="dark"] .t-pink{--tb:#3a1a2a;--tc:#f59bc2}#app[data-theme="dark"] .t-cyan{--tb:#112f38;--tc:#6fd3ec}#app[data-theme="dark"] .t-indigo{--tb:#1f2247;--tc:#a3a8ff}#app[data-theme="dark"] .t-slate{--tb:#262b35;--tc:#c3c9d6}
+.t-blue{--tb:#dcf3f0;--tc:#0d9488}.t-violet{--tb:#efeafe;--tc:#6e4ff6}.t-green{--tb:#e3f8ee;--tc:#0e9f5d}.t-pink{--tb:#fde9f2;--tc:#d63a7c}.t-cyan{--tb:#e0f5fa;--tc:#0b8fb0}.t-indigo{--tb:#e9ebff;--tc:#4851e0}.t-slate{--tb:#eceff4;--tc:#3d4658}
+#app[data-theme="dark"] .t-blue{--tb:#12302d;--tc:#7dd3c7}#app[data-theme="dark"] .t-violet{--tb:#2a2147;--tc:#b9a6ff}#app[data-theme="dark"] .t-green{--tb:#13301f;--tc:#5fd69b}#app[data-theme="dark"] .t-pink{--tb:#3a1a2a;--tc:#f59bc2}#app[data-theme="dark"] .t-cyan{--tb:#112f38;--tc:#6fd3ec}#app[data-theme="dark"] .t-indigo{--tb:#1f2247;--tc:#a3a8ff}#app[data-theme="dark"] .t-slate{--tb:#262b35;--tc:#c3c9d6}
 .hfoot{margin-top:28px;display:flex;flex-direction:column;gap:10px}
 .hset{display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--ln);box-shadow:var(--sh1);width:100%;text-align:left;color:var(--t1)}
 .hset .hic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg2);color:var(--t1);flex:none}
@@ -1412,7 +1412,7 @@ svg.hi{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;str
 </defs></svg>
 <div id="app" data-tool="view" data-sec="home" data-theme="light">
   <header id="top">
-    <div class="brand"><svg class="bmark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8cff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient></defs><rect x="40" y="96" width="432" height="320" rx="72" fill="url(#bmg)"/><g fill="#fff"><rect x="76" y="128" width="30" height="24" rx="8" opacity=".55"/><rect x="76" y="244" width="30" height="24" rx="8" opacity=".55"/><rect x="76" y="360" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="128" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="244" width="30" height="24" rx="8" opacity=".55"/><rect x="406" y="360" width="30" height="24" rx="8" opacity=".55"/><path d="M216 186c0-10 11-16 19-11l104 66c8 5 8 17 0 22l-104 66c-8 5-19-1-19-11z"/></g></svg><span>Chal<b>chitra</b></span></div>
+    <div class="brand"><svg class="bmark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#6b3558"/><g fill="#f3ece2"><path d="M112 222h288v150a28 28 0 0 1-28 28H140a28 28 0 0 1-28-28z"/><path d="M106 182l276-74a14 14 0 0 1 17 10l10 37-288 77-10-36a14 14 0 0 1 10-17z"/></g><g fill="#6b3558"><path d="M156 147l44 46 34-9-44-46zM240 125l44 46 34-9-44-46zM324 103l44 46 20-5-10-37z"/><path d="M228 262v100l82-50z"/></g></svg><span>Chal<b>chitra</b></span></div>
     <nav id="secs" aria-label="Sections"><button type="button" data-sec="home" aria-pressed="true"><svg class="hi" aria-hidden="true"><use href="#h-home"/></svg><span>Home</span></button><button type="button" data-sec="easy" aria-pressed="false"><svg class="hi" aria-hidden="true"><use href="#h-photo"/></svg><span>Photo</span></button><button type="button" data-sec="studio" aria-pressed="false"><svg class="hi" aria-hidden="true"><use href="#h-video"/></svg><span>Video</span></button><button type="button" id="secs-pro" aria-haspopup="menu" aria-expanded="false" aria-pressed="false" aria-label="Pro tools"><svg class="hi" aria-hidden="true"><use href="#h-sliders"/></svg><span>Pro</span><svg class="hi chev" aria-hidden="true"><use href="#h-chevd"/></svg></button></nav>
     <button class="ib" id="b-lib" data-tip="Library  G" aria-label="Library"><svg class="i"><use href="#i-grid"/></svg></button>
     <button class="btn pri pro-only only-d" id="b-open"><svg class="i"><use href="#i-open"/></svg>Open photo</button>
@@ -9469,7 +9469,7 @@ const NEED = { image: 'Pick a photo', video: 'Pick a video', media: 'Pick videos
 const hsvg = (id, cls) => `<svg class="hi${cls ? ' ' + cls : ''}" aria-hidden="true"><use href="#h-${id}"/></svg>`;
 const star = (x, y, s, c) => `<path class="${c}" d="M${x} ${y - s}Q${x} ${y} ${x + s} ${y}Q${x} ${y} ${x} ${y + s}Q${x} ${y} ${x - s} ${y}Q${x} ${y} ${x} ${y - s}Z"/>`;
 const HOME_ART = `<svg class="hill hil" viewBox="0 0 360 178" role="img" aria-label="A photo, a film strip and a music note">
-<defs><linearGradient id="hg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7aa2ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient>
+<defs><linearGradient id="hg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
 <clipPath id="hcl"><rect x="188" y="36" width="92" height="80" rx="10"/></clipPath></defs>
 <circle class="s2" cx="182" cy="96" r="80"/><circle class="s8" cx="56" cy="40" r="7"/><circle class="s8" cx="326" cy="150" r="5"/><circle class="s2" cx="30" cy="104" r="4"/>
 <g transform="rotate(-9 108 108)"><rect class="sh" x="44" y="74" width="132" height="86" rx="14"/><rect class="s5" x="40" y="66" width="132" height="86" rx="14"/>
@@ -9488,7 +9488,7 @@ function buildHome() {
   const root = $('#home'); const w = el('div', 'hwrap');
   const hero = el('div', 'hhero');
   const txt = el('div', 'htext');
-  txt.innerHTML = `<div class="hbrand"><svg viewBox="0 0 512 512" aria-hidden="true"><rect x="40" y="96" width="432" height="320" rx="72" fill="#2f6bff"/><path fill="#fff" d="M216 186c0-10 11-16 19-11l104 66c8 5 8 17 0 22l-104 66c-8 5-19-1-19-11z"/></svg><span>Chal<b>chitra</b></span></div><h1>What do you want to make today?</h1><p>Tap a task below. We open the right tools for you, and you can change anything later.</p>`;
+  txt.innerHTML = `<div class="hbrand"><svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#6b3558"/><g fill="#f3ece2"><path d="M112 222h288v150a28 28 0 0 1-28 28H140a28 28 0 0 1-28-28z"/><path d="M106 182l276-74a14 14 0 0 1 17 10l10 37-288 77-10-36a14 14 0 0 1 10-17z"/></g><g fill="#6b3558"><path d="M156 147l44 46 34-9-44-46zM240 125l44 46 34-9-44-46zM324 103l44 46 20-5-10-37z"/><path d="M228 262v100l82-50z"/></g></svg><span>Chal<b>chitra</b></span></div><h1>What do you want to make today?</h1><p>Tap a task below. We open the right tools for you, and you can change anything later.</p>`;
   hero.innerHTML = HOME_ART; hero.append(txt);
   const cont = el('div', 'hcont'); cont.id = 'h-cont';
   const steps = el('div', 'hsteps'); steps.setAttribute('aria-label', 'How it works');

@@ -17,11 +17,11 @@ if(/[?&]embed=1\b/.test(location.search))document.documentElement.classList.add(
 </script>
 <style>
 /* ---------- "Chalchitra Fresh" design tokens ---------- */
-:root{--app:#f3f4f8;--surface:#fff;--bench:#e9ebf1;--line:#e3e6ee;--text:#14161c;--text2:#4b5262;--muted:#8a91a1;
-  --accent:#2f6bff;--accent-h:#1f57e6;--soft:#e8efff;--ok:#12b76a;--warn:#f79009;--danger:#e5484d;
-  --sh1:0 1px 2px rgba(16,24,40,.06);--sh2:0 8px 24px rgba(16,24,40,.08);--chk1:#ffffff;--chk2:#e3e6ee;color-scheme:light}
+:root{--app:#f2f8f7;--surface:#fff;--bench:#e3efed;--line:#dbe9e6;--text:#14161c;--text2:#4b5262;--muted:#8a91a1;
+  --accent:#0d9488;--accent-h:#0b7a70;--soft:#dcf3f0;--ok:#12b76a;--warn:#f79009;--danger:#ef5b4c;
+  --sh1:0 1px 2px rgba(16,24,40,.06);--sh2:0 8px 24px rgba(16,24,40,.08);--chk1:#ffffff;--chk2:#dbe9e6;color-scheme:light}
 [data-theme=dark]{--app:#0f1115;--surface:#171a20;--bench:#0b0c0f;--line:#272b34;--text:#f2f4f8;--text2:#b4bac7;--muted:#7d8494;
-  --accent:#5b8cff;--accent-h:#7aa2ff;--soft:#1c2747;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 24px rgba(0,0,0,.45);--chk1:#2a2e37;--chk2:#1f232b;color-scheme:dark}
+  --accent:#22c1a8;--accent-h:#5eead4;--soft:#12302d;--sh1:0 1px 2px rgba(0,0,0,.4);--sh2:0 8px 24px rgba(0,0,0,.45);--chk1:#2a2e37;--chk2:#1f232b;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:var(--app);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
 body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -440,7 +440,7 @@ function drawText(x,it,W,H,u){const m=textMetrics(x,it,u);x.save();x.translate(i
     x.fillStyle=it.color||'#fff';x.fillText(l,ax,y);x.shadowColor='transparent'});x.restore();return m}
 function drawSticker(x,it,W,H,u){const s=it.size*u;x.save();x.translate(it.x*W,it.y*H);x.rotate(it.rot||0);
   if(it.e){x.font=`${s*.82}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(it.e,0,s*.04)}
-  else if(SHAPES[it.shape]){x.scale(s,s);x.fillStyle=x.strokeStyle=it.color||'#e5484d';x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=s*.04;x.shadowOffsetY=s*.015;SHAPES[it.shape](x)}x.restore()}
+  else if(SHAPES[it.shape]){x.scale(s,s);x.fillStyle=x.strokeStyle=it.color||'#ef5b4c';x.shadowColor='rgba(0,0,0,.25)';x.shadowBlur=s*.04;x.shadowOffsetY=s*.015;SHAPES[it.shape](x)}x.restore()}
 function strokePath(x,pts,W,H,lw){x.lineWidth=lw;if(pts.length<=2){x.beginPath();x.arc(pts[0]*W,pts[1]*H,lw/2,0,Math.PI*2);x.fill();return}
   x.beginPath();x.moveTo(pts[0]*W,pts[1]*H);for(let i=2;i<pts.length-2;i+=2){x.quadraticCurveTo(pts[i]*W,pts[i+1]*H,(pts[i]+pts[i+2])/2*W,(pts[i+1]+pts[i+3])/2*H)}x.lineTo(pts[pts.length-2]*W,pts[pts.length-1]*H);x.stroke()}
 function strokeMask(c,strokes,mode,soft=.3){let any=false;const m=cvs(c.width,c.height),x=cx2(m),u=U(c);x.lineCap='round';x.lineJoin='round';x.strokeStyle=x.fillStyle='#fff';
@@ -472,7 +472,7 @@ function transformCv(c,op){const q=((op.rot||0)%4+4)%4,st=(op.st||0)*Math.PI/180
   const W=q%2?c.height:c.width,H=q%2?c.width:c.height,o=cvs(W,H),x=cx2(o),a=Math.abs(st),cover=Math.max((W*Math.cos(a)+H*Math.sin(a))/W,(W*Math.sin(a)+H*Math.cos(a))/H);
   x.imageSmoothingQuality='high';x.translate(W/2,H/2);x.rotate(st);x.scale(cover*(op.fh?-1:1),cover*(op.fv?-1:1));x.rotate(q*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return o}
 function adjToP(v){return{b:v.bright,c:v.contrast,s:v.sat,w:v.warmth,t:v.tint,hi:v.hi,sh:v.sh,sharp:v.sharp,vign:v.vign,grain:v.grain,fade:v.fade}}
-const FRAME_KINDS=[['white','White border','#ffffff'],['thick','Thick colour','#2f6bff'],['round','Rounded corners',null],['polaroid','Polaroid','#ffffff'],['shadow','Shadow card','#f3f4f8'],['square','Fit to square','blur']];
+const FRAME_KINDS=[['white','White border','#ffffff'],['thick','Thick colour','#0d9488'],['round','Rounded corners',null],['polaroid','Polaroid','#ffffff'],['shadow','Shadow card','#f2f8f7'],['square','Fit to square','blur']];
 const RESIZE=[['orig','Original','Keep the size',0,0],['ig','Instagram post','1080 × 1350',1080,1350],['story','Story / WhatsApp status','1080 × 1920',1080,1920],['sq','Square','1080 × 1080',1080,1080],
  ['dp','WhatsApp / profile picture','640 × 640',640,640],['yt','YouTube thumbnail','1280 × 720',1280,720],['pass','Passport photo','600 × 600',600,600],['custom','Custom size','Type your own',0,0]];
 const OP={
@@ -506,7 +506,7 @@ const OP={
    if(o.k==='white'||o.k==='thick'){const b=Math.round(mn*(o.k==='white'?.015+s*.07:.05+s*.14));out=cvs(W+b*2,H+b*2);x=cx2(out);x.fillStyle=col||'#fff';x.fillRect(0,0,out.width,out.height);x.drawImage(c,b,b)}
    else if(o.k==='round'){out=cvs(W,H);x=cx2(out);if(col&&col!=='none'){x.fillStyle=col;x.fillRect(0,0,W,H)}x.save();rr(x,0,0,W,H,mn*(.03+s*.25));x.clip();x.drawImage(c,0,0);x.restore()}
    else if(o.k==='polaroid'){const b=Math.round(mn*(.035+s*.05)),bb=b*4.2;out=cvs(W+b*2,H+b+bb);x=cx2(out);x.fillStyle=col||'#fff';x.fillRect(0,0,out.width,out.height);x.drawImage(c,b,b)}
-   else if(o.k==='shadow'){const p=Math.round(mn*(.06+s*.09)),r=mn*.035;out=cvs(W+p*2,H+p*2);x=cx2(out);x.fillStyle=col||'#f3f4f8';x.fillRect(0,0,out.width,out.height);
+   else if(o.k==='shadow'){const p=Math.round(mn*(.06+s*.09)),r=mn*.035;out=cvs(W+p*2,H+p*2);x=cx2(out);x.fillStyle=col||'#f2f8f7';x.fillRect(0,0,out.width,out.height);
      x.save();x.shadowColor='rgba(16,24,40,.35)';x.shadowBlur=p*.6;x.shadowOffsetY=p*.18;rr(x,p,p,W,H,r);x.fillStyle='#fff';x.fill();x.restore();x.save();rr(x,p,p,W,H,r);x.clip();x.drawImage(c,p,p);x.restore()}
    else if(o.k==='square'){const S2=Math.round(Math.max(W,H)*(1+s*.25));out=cvs(S2,S2);x=cx2(out);if(!col||col==='blur'){const b=cvs(S2,S2);drawCover(cx2(b),c,0,0,S2,S2);x.drawImage(blurCv(b,U(b)*30),0,0);x.fillStyle='rgba(0,0,0,.08)';x.fillRect(0,0,S2,S2)}else{x.fillStyle=col;x.fillRect(0,0,S2,S2)}x.drawImage(c,(S2-W)/2,(S2-H)/2)}
    else return copy(c);return out},
@@ -692,14 +692,14 @@ TOOLS.sticker={name:'Stickers',hint:'Tap a sticker to add it. Drag to move, use 
     if(it&&it.shape){el.append(h('div',{class:'lbl'},'Colour of the selected shape'),swatches(COLORS,it.color,v=>{it.color=v;live()}))}
     el.append(chips(Object.keys(EMOJI).concat(['Shapes']).map(k=>[k,k]),cat,v=>{S.ui.scat=v;refreshPanel()}));
     const g=h('div',{class:'grid'});
-    if(cat==='Shapes'){for(const k in SHAPES){const c=cvs(72,72),x=cx2(c);x.translate(36,36);x.scale(60,60);x.fillStyle=x.strokeStyle='#e5484d';SHAPES[k](x);const b=h('button',{class:'emo','aria-label':SHAPE_NAMES[k]},c);b.onclick=()=>addSticker({shape:k,color:'#e5484d'});g.append(b)}}
+    if(cat==='Shapes'){for(const k in SHAPES){const c=cvs(72,72),x=cx2(c);x.translate(36,36);x.scale(60,60);x.fillStyle=x.strokeStyle='#ef5b4c';SHAPES[k](x);const b=h('button',{class:'emo','aria-label':SHAPE_NAMES[k]},c);b.onclick=()=>addSticker({shape:k,color:'#ef5b4c'});g.append(b)}}
     else EMOJI[cat].split(' ').forEach(e=>{const b=h('button',{class:'emo'},e);b.onclick=()=>addSticker({e});g.append(b)});el.append(g)},
   overlay:itemsOverlay,down:itemsDown};
 function addSticker(o){const op=S.pending,n=op.items.length;op.items.push(Object.assign({x:.5+((n%3)-1)*.08,y:.5+((n%2)?.08:-.04),size:180,rot:0},o));S.sel=op.items.length-1;refreshPanel();live()}
 
 TOOLS.draw={name:'Draw',hint:'Draw on the photo with your finger. Use two fingers to zoom.',
   make:()=>({t:'draw',strokes:[]}),empty:o=>!o.strokes.length,
-  panel(el){const D=S.ui.draw||(S.ui.draw={m:'pen',c:'#e5484d',size:14,a:100});
+  panel(el){const D=S.ui.draw||(S.ui.draw={m:'pen',c:'#ef5b4c',size:14,a:100});
     el.append(seg([['pen','Pen','pen'],['neon','Neon','neon'],['hl','Marker','highlighter'],['erase','Eraser','eraser']],D.m,v=>{D.m=v;refreshPanel()}));
     if(D.m!=='erase')el.append(swatches(COLORS,D.c,v=>{D.c=v}));
     el.append(slider({label:'Size',min:2,max:80,val:D.size,def:14,on:v=>{D.size=v}}));
@@ -745,7 +745,7 @@ TOOLS.bg={name:'Background',hint:'We find the person and remove the background. 
   make:()=>({t:'bg',mask:null,fill:'none',photo:null}),empty:o=>!o.mask,
   init(){if(S.pending.mask){S.ui.segState='ready';return}needMask().then(url=>{if(S.tool==='bg'){S.pending.mask=url;live()}}).catch(()=>{})},
   panel(el){const o=S.pending;segStatus(el);
-    const opts=[['none','Clear','repeating-conic-gradient(#d9dce3 0 25%,#fff 0 50%) 50%/12px 12px','No background (PNG)'],['blur','Blur','linear-gradient(135deg,#9db7e8,#e6c8d8)','Blurred photo'],['photo','Photo','linear-gradient(135deg,#12b76a,#2f6bff)','Another photo']];
+    const opts=[['none','Clear','repeating-conic-gradient(#d9dce3 0 25%,#fff 0 50%) 50%/12px 12px','No background (PNG)'],['blur','Blur','linear-gradient(135deg,#9db7e8,#e6c8d8)','Blurred photo'],['photo','Photo','linear-gradient(135deg,#12b76a,#0d9488)','Another photo']];
     el.append(h('div',{class:'lbl'},'New background'));
     const ready=S.ui.segState==='ready'||!!o.mask;el.append(h('div',{style:ready?'':'opacity:.4;pointer-events:none'},swatches(COLORS,o.fill,v=>{if(v==='photo'){S.ui.bgPick=true;$('#fBg').click();return}o.fill=v;live()},opts.map(([v,l,bg,lab])=>[v,bg,lab]))));
     el.append(h('div',{class:'lbl',style:'text-align:center'},ready?'The first one is see-through. Save as PNG to keep it see-through.':'The choices work once the person is found.'))}};
@@ -757,7 +757,7 @@ TOOLS.frame={name:'Frame',hint:'Pick a frame. Slide to change how thick it is.',
       const b=h('button',{class:'th'+(o.k===k?' on':''),'data-v':k||'none'},pvw,n);b.onclick=()=>{o.k=k;o.color=col;refreshPanel();live()};row.append(b)});el.append(row);
     if(o.k){el.append(slider({label:'Thickness',min:0,max:100,val:o.size,def:40,on:v=>{o.size=v;live()}}));
       const extra=o.k==='square'?[['blur','linear-gradient(135deg,#9db7e8,#e6c8d8)','Blurred photo']]:o.k==='round'?[['none','repeating-conic-gradient(#d9dce3 0 25%,#fff 0 50%) 50%/12px 12px','See-through corners']]:[];
-      el.append(swatches(COLORS.concat(['#f3f4f8']),o.color,v=>{o.color=v;live()},extra))}}};
+      el.append(swatches(COLORS.concat(['#f2f8f7']),o.color,v=>{o.color=v;live()},extra))}}};
 
 TOOLS.resize={name:'Resize',hint:'Pick where the photo will go. We make it the right size.',
   make:()=>({t:'resize',id:'orig',w:0,h:0,fit:'blur'}),empty:o=>!o.w||!o.h,
@@ -954,10 +954,10 @@ addEventListener('message',e=>{if(window.parent===window||e.source!==window.pare
   $('#bHome').innerHTML=ic('home');$('#bUndo').innerHTML=ic('undo');$('#bRedo').innerHTML=ic('redo');$('#bSave').innerHTML=ic('download')+'<span>Save</span>';$('#shX').innerHTML=ic('x');$('#shOk').innerHTML=ic('check');
   $('#bNew').innerHTML=ic('imagePlus')+'<span>New photo</span>';$('#bCmp').innerHTML=ic('eye')+'<span>Compare</span>';$('#logo').innerHTML=ic('image');$('#sChoose').innerHTML=ic('image')+'<span>Choose a photo</span>';
   $$('[data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic));
-  $('#heroArt').innerHTML=`<svg viewBox="0 0 220 128" width="220" height="128" aria-hidden="true"><defs><linearGradient id="hg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5af8"/><stop offset=".6" stop-color="#ff922b"/><stop offset="1" stop-color="#ffd43b"/></linearGradient><linearGradient id="hg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f6bff"/><stop offset="1" stop-color="#12b76a"/></linearGradient></defs>
-    <g transform="rotate(-8 60 70)"><rect x="22" y="22" width="84" height="96" rx="12" fill="#fff" stroke="#e3e6ee"/><rect x="30" y="30" width="68" height="64" rx="7" fill="url(#hg2)"/><circle cx="80" cy="46" r="7" fill="#fff" opacity=".85"/><path d="M30 86l20-20 14 14 10-8 24 18v4H30z" fill="#fff" opacity=".7"/></g>
-    <g transform="rotate(7 160 64)"><rect x="118" y="14" width="84" height="96" rx="12" fill="#fff" stroke="#e3e6ee"/><rect x="126" y="22" width="68" height="64" rx="7" fill="url(#hg1)"/><circle cx="168" cy="50" r="11" fill="#fff4c2"/><path d="M126 76q20-14 34-4t34-6v20h-68z" fill="#4c2a9e" opacity=".85"/></g>
-    <rect x="72" y="34" width="84" height="96" rx="12" fill="#fff" stroke="#e3e6ee"/><rect x="80" y="42" width="68" height="64" rx="7" fill="#e8efff"/><path d="M104 74h20M114 64v20" stroke="#2f6bff" stroke-width="4" stroke-linecap="round"/><text x="114" y="122" font-family="Inter,system-ui,sans-serif" font-size="9" font-weight="600" fill="#8a91a1" text-anchor="middle">Your photo</text></svg>`;
+  $('#heroArt').innerHTML=`<svg viewBox="0 0 220 128" width="220" height="128" aria-hidden="true"><defs><linearGradient id="hg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5af8"/><stop offset=".6" stop-color="#ff922b"/><stop offset="1" stop-color="#ffd43b"/></linearGradient><linearGradient id="hg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d9488"/><stop offset="1" stop-color="#12b76a"/></linearGradient></defs>
+    <g transform="rotate(-8 60 70)"><rect x="22" y="22" width="84" height="96" rx="12" fill="#fff" stroke="#dbe9e6"/><rect x="30" y="30" width="68" height="64" rx="7" fill="url(#hg2)"/><circle cx="80" cy="46" r="7" fill="#fff" opacity=".85"/><path d="M30 86l20-20 14 14 10-8 24 18v4H30z" fill="#fff" opacity=".7"/></g>
+    <g transform="rotate(7 160 64)"><rect x="118" y="14" width="84" height="96" rx="12" fill="#fff" stroke="#dbe9e6"/><rect x="126" y="22" width="68" height="64" rx="7" fill="url(#hg1)"/><circle cx="168" cy="50" r="11" fill="#fff4c2"/><path d="M126 76q20-14 34-4t34-6v20h-68z" fill="#4c2a9e" opacity=".85"/></g>
+    <rect x="72" y="34" width="84" height="96" rx="12" fill="#fff" stroke="#dbe9e6"/><rect x="80" y="42" width="68" height="64" rx="7" fill="#dcf3f0"/><path d="M104 74h20M114 64v20" stroke="#0d9488" stroke-width="4" stroke-linecap="round"/><text x="114" y="122" font-family="Inter,system-ui,sans-serif" font-size="9" font-weight="600" fill="#8a91a1" text-anchor="middle">Your photo</text></svg>`;
   const FE=[['auto','wand','Auto fix','One tap to fix light'],['filters','filters','Filters','22 ready-made looks'],['text','type','Text','Words in nice fonts'],['sticker','smile','Stickers','Emoji and shapes'],
     ['bg','person','Remove background','Change what is behind'],['blur','focus','Blur background','Make the person pop'],['retouch','sparkles','Retouch','Smooth skin, remove spots'],['resize','resize','Resize','Instagram, WhatsApp, YouTube']];
   FE.forEach(([t,i,n,s])=>{const b=h('button',{class:'feat',html:ic(i)+`<span><b>${n}</b><small>${s}</small></span>`});b.onclick=()=>{S.wantTool=t;pick('one')};$('#feats').append(b)});
