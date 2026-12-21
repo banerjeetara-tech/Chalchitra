@@ -475,7 +475,15 @@ function adjToP(v){return{b:v.bright,c:v.contrast,s:v.sat,w:v.warmth,t:v.tint,hi
 const FRAME_KINDS=[['white','White border','#ffffff'],['thick','Thick colour','#0d9488'],['round','Rounded corners',null],['polaroid','Polaroid','#ffffff'],['shadow','Shadow card','#f2f8f7'],['square','Fit to square','blur']];
 const RESIZE=[['orig','Original','Keep the size',0,0],['ig','Instagram post','1080 × 1350',1080,1350],['story','Story / WhatsApp status','1080 × 1920',1080,1920],['sq','Square','1080 × 1080',1080,1080],
  ['dp','WhatsApp / profile picture','640 × 640',640,640],['yt','YouTube thumbnail','1280 × 720',1280,720],['pass','Passport photo','600 × 600',600,600],['custom','Custom size','Type your own',0,0]];
+function grayCv(c){const o=copy(c),x=cx2(o),im=x.getImageData(0,0,o.width,o.height),d=im.data;for(let i=0;i<d.length;i+=4){const l=.299*d[i]+.587*d[i+1]+.114*d[i+2];d[i]=d[i+1]=d[i+2]=l}x.putImageData(im,0,0);return o}
+function tintCv(c,hex){const o=copy(c),x=cx2(o),im=x.getImageData(0,0,o.width,o.height),d=im.data,R=parseInt(hex.slice(1,3),16),G=parseInt(hex.slice(3,5),16),B=parseInt(hex.slice(5,7),16),dark=R+G+B<120;
+  for(let i=0;i<d.length;i+=4){const l=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255;if(dark){const t=l*.55;d[i]=R+255*t*.6;d[i+1]=G+255*t*.6;d[i+2]=B+255*t*.6}else{const t=Math.min(1.08,l*1.35);d[i]=R*t;d[i+1]=G*t;d[i+2]=B*t}}x.putImageData(im,0,0);return o}
+function maskCv(url,W,H){const mi=MASKS.get(url);if(!mi)return null;const m=cvs(W,H);cx2(m).drawImage(mi,0,0,W,H);return m}
 const OP={
+ person:(c,o)=>{const W=c.width,H=c.height,pm=o.mask?maskCv(o.mask,W,H):null;let col=c;
+   if(o.outfit&&o.cmask){const cm=maskCv(o.cmask,W,H);if(cm){if(o.who==='tap'&&pm){const x=cx2(cm);x.globalCompositeOperation='destination-in';x.drawImage(pm,0,0)}
+     if(o.who!=='tap'||pm){col=copy(c);maskBlend(col,tintCv(c,o.outfit),cm)}}}
+   if(!o.bw||!pm)return col===c?copy(c):col;return maskBlend(grayCv(col),col,pm)},
  auto:(c,o)=>grade(c,{lv:o.lv,c:10,v:25,sharp:22},o.s/100),
  crop:(c,o)=>{const t=transformCv(c,o),r=o.r||[0,0,1,1];if(r[0]<=0&&r[1]<=0&&r[2]>=1&&r[3]>=1)return t===c?copy(c):t;
    const out=cvs(r[2]*t.width,r[3]*t.height);cx2(out).drawImage(t,r[0]*t.width,r[1]*t.height,r[2]*t.width,r[3]*t.height,0,0,out.width,out.height);return out},
@@ -518,7 +526,7 @@ function runOps(c,edits,env){for(const op of edits){const f=OP[op.t];if(f)c=f(c,
 const fontReady=new Set();
 function loadFont(i){const F=FONTS[i]||FONTS[0];const k=F.n;if(fontReady.has(k)||!document.fonts||!document.fonts.load)return Promise.resolve();
   return Promise.race([document.fonts.load(fontStr({font:i},40)).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]).then(()=>fontReady.add(k))}
-async function prep(edits){const ps=[];for(const op of edits){if(op.mask)ps.push(loadMask(op.mask));if(op.t==='text')for(const it of op.items)ps.push(loadFont(it.font))}await Promise.all(ps)}
+async function prep(edits){const ps=[];for(const op of edits){if(op.mask)ps.push(loadMask(op.mask));if(op.cmask)ps.push(loadMask(op.cmask));if(op.t==='text')for(const it of op.items)ps.push(loadFont(it.font))}await Promise.all(ps)}
 
 /* ---------- app state ---------- */
 const S={assets:new Map(),base:null,edits:[],hist:[],hi:-1,committed:null,tool:null,pending:null,toolBase:null,replacing:false,cache:{},sel:-1,ui:{},
@@ -589,13 +597,34 @@ async function personMaskURL(c){await loadSeg();const k=512/Math.max(c.width,c.h
   SEG.segment(inp,r=>{const ms=r.confidenceMasks;if(!ms||!ms.length)return;const inv=ms.length>1,m=ms[ms.length>1?0:0],a=m.getAsFloat32Array(),mw=m.width,mh=m.height,o=cvs(mw,mh),x=cx2(o),d=x.createImageData(mw,mh);
     for(let i=0;i<a.length;i++){const v=inv?1-a[i]:a[i];d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=255;d.data[i*4+3]=clamp((v-.3)/.4,0,1)*255}x.putImageData(d,0,0);url=o.toDataURL('image/png')});
   if(!url)throw new Error('no mask');await loadMask(url);return url}
+/* tap on one person: MediaPipe interactive segmenter finds the whole person at that point (face or clothes) */
+let ISEG=null,isegP=null,SEG2=null,seg2P=null;
+function loadModel(url,kind){return Promise.race([(async()=>{const vision=await import(MPV+'/vision_bundle.mjs'),fs=await vision.FilesetResolver.forVisionTasks(MPV+'/wasm'),K=vision[kind];
+    const o=d=>({baseOptions:{modelAssetPath:url,delegate:d},...(kind==='ImageSegmenter'?{runningMode:'IMAGE'}:{}),outputConfidenceMasks:true,outputCategoryMask:false});
+    try{return await K.createFromOptions(fs,o('GPU'))}catch(e){return await K.createFromOptions(fs,o('CPU'))}})(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),90000))])}
+function loadIseg(){if(ISEG)return Promise.resolve(ISEG);if(!isegP){isegP=loadModel('https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite','InteractiveSegmenter').then(m=>ISEG=m);isegP.catch(()=>{isegP=null})}return isegP}
+function loadSeg2(){if(SEG2)return Promise.resolve(SEG2);if(!seg2P){seg2P=loadModel('https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite','ImageSegmenter').then(m=>SEG2=m);seg2P.catch(()=>{seg2P=null})}return seg2P}
+function small512(c){const k=512/Math.max(c.width,c.height),inp=cvs(Math.max(2,Math.round(c.width*k)),Math.max(2,Math.round(c.height*k)));cx2(inp).drawImage(c,0,0,inp.width,inp.height);return inp}
+function confToURL(arrs,mw,mh,lo,span){const o=cvs(mw,mh),x=cx2(o),d=x.createImageData(mw,mh);for(let i=0;i<mw*mh;i++){let v=0;for(const a of arrs)v=Math.max(v,a[i]);d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=255;d.data[i*4+3]=clamp((v-lo)/span,0,1)*255}x.putImageData(d,0,0);return o.toDataURL('image/png')}
+async function tapMaskURL(c,pts){await loadIseg();const inp=small512(c),arrs=[];let mw=0,mh=0;
+  for(const [x,y] of pts)ISEG.segment(inp,{keypoint:{x,y}},r=>{const m=r.confidenceMasks&&r.confidenceMasks[0];if(!m)return;mw=m.width;mh=m.height;arrs.push(Float32Array.from(m.getAsFloat32Array()))});
+  if(!arrs.length)throw new Error('no mask');const url=confToURL(arrs,mw,mh,.3,.4);await loadMask(url);return url}
+/* clothes: the multiclass selfie model (classes: 4 clothes, 5 other things worn, like a patterned shirt or a dupatta) */
+async function clothesMaskURL(c){await loadSeg2();const inp=small512(c);let url=null;
+  SEG2.segment(inp,r=>{const ms=r.confidenceMasks;if(!ms||ms.length<5)return;const a=ms[4].getAsFloat32Array(),b=ms[5]?ms[5].getAsFloat32Array():null,f=ms[3].getAsFloat32Array(),hr=ms[1].getAsFloat32Array(),mw=ms[4].width,mh=ms[4].height,sum=new Float32Array(a.length);
+    /* things worn near the face (glasses, earrings) are not clothes: drop 'other' close to face or hair */
+    const R=Math.max(3,Math.round(mw*.03)),near=new Uint8Array(a.length),row=new Uint8Array(a.length);
+    for(let y=0;y<mh;y++){let last=-1e9;for(let x=0;x<mw;x++){const i=y*mw+x;if(f[i]>.5||hr[i]>.5)last=x;if(x-last<=R)row[i]=1}last=1e9;for(let x=mw-1;x>=0;x--){const i=y*mw+x;if(f[i]>.5||hr[i]>.5)last=x;if(last-x<=R)row[i]=1}}
+    for(let x=0;x<mw;x++){let last=-1e9;for(let y=0;y<mh;y++){const i=y*mw+x;if(row[i])last=y;if(y-last<=R)near[i]=1}last=1e9;for(let y=mh-1;y>=0;y--){const i=y*mw+x;if(row[i])last=y;if(last-y<=R)near[i]=1}}
+    for(let i=0;i<a.length;i++)sum[i]=a[i]+(b&&!near[i]?b[i]:0);url=confToURL([sum],mw,mh,.15,.3)});
+  if(!url)throw new Error('no mask');await loadMask(url);return url}
 async function needMask(){if(S.ui.maskFor===S.toolBase&&S.ui.mask)return S.ui.mask;S.ui.segState='loading';refreshPanel();
   try{const url=await personMaskURL(S.toolBase);S.ui.mask=url;S.ui.maskFor=S.toolBase;S.ui.segState='ready';return url}catch(e){S.ui.segState='fail';throw e}finally{if(S.tool)refreshPanel()}}
 function segStatus(el,what){const st=S.ui.segState;if(st==='loading')el.append(note('spin',SEG?'Finding the person in your photo…':'Getting the person finder ready… (needs internet the first time)'));
   else if(st==='fail'){const n=note('alert','We could not load the person finder. It needs internet the first time. Check your connection and try again.'+(what?' '+what:''),'warn');el.append(n,h('div',{class:'row',style:'margin-bottom:10px'},btn('Try again','reset',()=>{segFail=false;retrySeg()})))}}
 
 /* ---------- the tools ---------- */
-const BAR=[['auto','Auto fix','wand'],['crop','Crop','crop'],['filters','Filters','filters'],['adjust','Adjust','sliders'],['text','Text','type'],['sticker','Stickers','smile'],['draw','Draw','brush'],
+const BAR=[['auto','Auto fix','wand'],['person','Colour pop','person'],['crop','Crop','crop'],['filters','Filters','filters'],['adjust','Adjust','sliders'],['text','Text','type'],['sticker','Stickers','smile'],['draw','Draw','brush'],
  ['retouch','Retouch','sparkles'],['blur','Blur','focus'],['bg','Background','person'],['frame','Frame','frame'],['collage','Collage','grid'],['resize','Resize','resize']];
 const TOOLS={};
 TOOLS.auto={name:'Auto fix',hint:'We fixed the light and colour for you. Slide to make it stronger or softer.',
@@ -722,6 +751,29 @@ TOOLS.retouch={name:'Retouch',hint:'Paint over skin to make it smooth. Pinch wit
     return{move:ev=>{const q=normPt(ev),n=k.pts.length;if(Math.hypot(q.x-k.pts[n-2],q.y-k.pts[n-1])<.003)return;k.pts.push(+q.x.toFixed(4),+q.y.toFixed(4));live()},cancel:()=>{const i=S.pending.strokes.indexOf(k);if(i>=0)S.pending.strokes.splice(i,1);live()}}}};
 function showBrush(sz){const r=cvRect(),c=S.toolBase;if(!c)return;const px=sz*U(c)/c.width*r.width;let d=$('.brushdot',OV);if(!d){d=h('div',{class:'brushdot'});OV.append(d)}
   Object.assign(d.style,{left:'50%',top:'50%',width:px/S.view.z+'px',height:px/S.view.z+'px'});clearTimeout(showBrush.t);showBrush.t=setTimeout(()=>d.remove(),700)}
+
+const OUTFIT=['#d62828','#f77f00','#fcbf49','#2a9d8f','#1d4ed8','#06b6d4','#7b2cbf','#e85d9e','#7f5539','#ffffff','#222222'];
+TOOLS.person={name:'Colour pop',hint:'Keep a person in colour and make the rest black & white, or change the colour of clothes.',
+  make:()=>({t:'person',who:'all',pts:[],mask:null,bw:true,outfit:null,cmask:null}),empty:o=>!(o.bw&&o.mask)&&!(o.outfit&&o.cmask),
+  init(){const o=S.pending;if(o.mask||o.who==='tap'){S.ui.segState='ready';return}this.all()},
+  all(){needMask().then(url=>{if(S.tool==='person'&&S.pending.who==='all'){S.pending.mask=url;live()}}).catch(()=>{})},
+  clothes(){S.ui.cl='loading';refreshPanel();clothesMaskURL(S.toolBase).then(u=>{S.ui.cl='ready';if(S.tool==='person'){S.pending.cmask=u;live()}}).catch(()=>{S.ui.cl='fail'}).finally(()=>{if(S.tool==='person')refreshPanel()})},
+  panel(el){const o=S.pending;
+    el.append(h('div',{class:'lbl'},'Who stays in colour'));
+    el.append(seg([['all','Everyone','person'],['tap','Tap a person','circle']],o.who,v=>{o.who=v;o.pts=[];o.mask=null;if(v==='all')this.all();refreshPanel();live()}));
+    if(o.who==='all')segStatus(el);
+    else{el.append(note(S.ui.tap?'spin':'info',S.ui.tap?(ISEG?'Finding that person…':'Getting the person finder ready… (needs internet the first time)'):o.pts.length?'Done. Tap another person to keep them in colour too.':'Tap on the person who should stay in colour.'));
+      if(o.pts.length)el.append(h('div',{class:'row',style:'margin-bottom:10px'},btn('Start again','reset',()=>{o.pts=[];o.mask=null;refreshPanel();live()},'ghost')))}
+    el.append(h('div',{class:'lbl'},'The rest of the photo'));
+    el.append(seg([['bw','Black & white','image'],['keep','Keep colour','drop']],o.bw?'bw':'keep',v=>{o.bw=v==='bw';live()}));
+    el.append(h('div',{class:'lbl'},'Outfit colour'+(o.who==='tap'?' (of the person you tapped)':'')));
+    el.append(swatches(OUTFIT,o.outfit||'none',v=>{o.outfit=v==='none'?null:v;if(o.outfit&&!o.cmask&&S.ui.cl!=='loading')this.clothes();live()},[['none','repeating-conic-gradient(#d9dce3 0 25%,#fff 0 50%) 50%/12px 12px','No change']]));
+    if(S.ui.cl==='loading')el.append(note('spin',SEG2?'Finding the clothes…':'Getting the clothes finder ready… (needs internet the first time)'));
+    else if(S.ui.cl==='fail')el.append(note('alert','Could not find the clothes. It needs internet the first time. Pick a colour again to retry.','warn'));
+    else if(o.outfit)el.append(h('div',{class:'lbl',style:'text-align:center'},'Light clothes change best. Very dark clothes change a little.'))},
+  down(e){const o=S.pending;if(o.who!=='tap')return null;const p=normPt(e),sx=e.clientX,sy=e.clientY;
+    return{move(){},up:ev=>{if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>12||S.ui.tap)return;o.pts.push([+clamp(p.x,0,1).toFixed(4),+clamp(p.y,0,1).toFixed(4)]);S.ui.tap=true;refreshPanel();
+      tapMaskURL(S.toolBase,o.pts).then(u=>{if(S.pending===o){o.mask=u;live()}}).catch(()=>{o.pts.pop();toast('Could not find a person there. It needs internet the first time.',3000)}).finally(()=>{S.ui.tap=false;if(S.tool==='person')refreshPanel()})}}}};
 
 TOOLS.blur={name:'Blur',hint:'Blur the background so the main subject stands out.',
   make:()=>({t:'blur',mode:'circle',s:55,x:.5,y:.45,r:.22,h:.1,a:0,mask:null}),empty:o=>!o.s||(o.mode==='bg'&&!o.mask),
@@ -959,7 +1011,7 @@ addEventListener('message',e=>{if(window.parent===window||e.source!==window.pare
     <g transform="rotate(7 160 64)"><rect x="118" y="14" width="84" height="96" rx="12" fill="#fff" stroke="#dbe9e6"/><rect x="126" y="22" width="68" height="64" rx="7" fill="url(#hg1)"/><circle cx="168" cy="50" r="11" fill="#fff4c2"/><path d="M126 76q20-14 34-4t34-6v20h-68z" fill="#4c2a9e" opacity=".85"/></g>
     <rect x="72" y="34" width="84" height="96" rx="12" fill="#fff" stroke="#dbe9e6"/><rect x="80" y="42" width="68" height="64" rx="7" fill="#dcf3f0"/><path d="M104 74h20M114 64v20" stroke="#0d9488" stroke-width="4" stroke-linecap="round"/><text x="114" y="122" font-family="Inter,system-ui,sans-serif" font-size="9" font-weight="600" fill="#8a91a1" text-anchor="middle">Your photo</text></svg>`;
   const FE=[['auto','wand','Auto fix','One tap to fix light'],['filters','filters','Filters','22 ready-made looks'],['text','type','Text','Words in nice fonts'],['sticker','smile','Stickers','Emoji and shapes'],
-    ['bg','person','Remove background','Change what is behind'],['blur','focus','Blur background','Make the person pop'],['retouch','sparkles','Retouch','Smooth skin, remove spots'],['resize','resize','Resize','Instagram, WhatsApp, YouTube']];
+    ['person','person','Colour pop','Person in colour, rest black & white; outfit colour'],['bg','person','Remove background','Change what is behind'],['blur','focus','Blur background','Make the person pop'],['retouch','sparkles','Retouch','Smooth skin, remove spots'],['resize','resize','Resize','Instagram, WhatsApp, YouTube']];
   FE.forEach(([t,i,n,s])=>{const b=h('button',{class:'feat',html:ic(i)+`<span><b>${n}</b><small>${s}</small></span>`});b.onclick=()=>{S.wantTool=t;pick('one')};$('#feats').append(b)});
   const tb=$('#tbIn');BAR.forEach(([id,label,icon])=>{const b=h('button',{class:'tool','data-t':id,html:ic(icon)+'<span></span>'});b.lastChild.textContent=label;b.onclick=()=>openTool(id);tb.append(b)});
   $('#bHome').onclick=()=>{saveNow();if(EMBED){try{parent.postMessage({type:'chal-home'},'*')}catch(e){}return}location.href='index.html'};
