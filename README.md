@@ -118,3 +118,7 @@ When you change any file, also raise the number in `const C = 'chalchitra-v…'`
 ## Look
 
 Mint colours: a teal accent on soft mint backgrounds, with coral for delete and record. The app icon is a cream clapperboard on plum, in the same flat style as its sister apps. It comes as `icon.svg`, plus `icon-192.png` and `icon-512.png` for phones.
+
+## Saved videos and WhatsApp
+
+The phone's recorder writes videos in pieces, and the start of the file says the length is 0. Galleries play these files, but WhatsApp Status reads that length and cuts the video. After saving, Chalchitra rewrites the file as a normal MP4 with its real length. It uses H.264 and AAC when the phone can make them. This uses [Mediabunny](https://github.com/Vanilagy/mediabunny) (MPL-2.0), which is loaded from jsDelivr only when a video is saved.

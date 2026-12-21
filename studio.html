@@ -875,8 +875,22 @@ async function exportVideo(){if(S.exporting||expStarting)return;if(!S.clips.leng
   expStarting=false;
   if(S.cancel){S.cancel=false;if(wake){wake.release().catch(()=>{});wake=null}hideOv();return}   /* cancelled before recording began */
   S.exporting=true;S.t=0;rec.start(500);play()}
-function exportDone(){if(wake){wake.release().catch(()=>{});wake=null}if(S.cancel){S.cancel=false;hideOv();return}
-  const type=(rec.mimeType||'video/webm').split(';')[0],blob=new Blob(chunks,{type}),ext=type.includes('mp4')?'mp4':'webm';showResult(blob,ext,`${W}×${H}. Saves to your phone (Gallery → Downloads).`)}
+/* The phone's recorder writes the video in pieces, with "length 0" at the start of the file. Galleries play it, but
+   WhatsApp Status reads that length and cuts the video. So the file is rewritten as a normal MP4 with its real length,
+   in H.264 and AAC (the format WhatsApp likes) when the phone can make them; otherwise the same picture and sound are kept.
+   This uses Mediabunny (free, MPL-2.0), loaded only when a video is saved. */
+const MBURL='https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs';
+async function fixVideo(blob,prog){const M=await import(MBURL);
+  const conv=async(v,a)=>{const input=new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS}),target=new M.BufferTarget(),output=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target});
+    const c=await M.Conversion.init({input,output,video:v,audio:a,showWarnings:false});if(!c.isValid||c.discardedTracks.length)return null;c.onProgress=prog;await c.execute();return target.buffer?new Blob([target.buffer],{type:'video/mp4'}):null};
+  let avc=false,aac=false;try{avc=await M.canEncodeVideo('avc',{width:W,height:H});aac=await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:48000})}catch(e){}
+  if(avc&&aac)try{const r=await conv({codec:'avc'},{codec:'aac'});if(r)return r}catch(e){}
+  try{return await conv({},{})}catch(e){return null}}
+async function exportDone(){if(wake){wake.release().catch(()=>{});wake=null}if(S.cancel){S.cancel=false;hideOv();return}
+  const type=(rec.mimeType||'video/webm').split(';')[0];let blob=new Blob(chunks,{type}),ext=type.includes('mp4')?'mp4':'webm';
+  showOv('Making it ready for WhatsApp…','Writing the full length into the video, so WhatsApp Status and other apps show all of it.');
+  try{const r=await Promise.race([fixVideo(blob,p=>{$('#ovBar').style.width=Math.round(p*100)+'%'}),new Promise(r=>setTimeout(()=>r(null),Math.max(60000,total()*6000)))]);if(r&&r.size>1000){blob=r;ext='mp4'}}catch(e){}
+  showResult(blob,ext,`${W}×${H}. Saves to your phone (Gallery → Downloads).`)}
 function showResult(blob,ext,info){const type=blob.type,url=URL.createObjectURL(blob),name=`chalchitra-${Date.now()}.${ext}`;showOv(ext==='mp3'||ext==='wav'?'Your audio is ready':ext==='jpg'?'Your photo is ready':'Your video is ready','',false);
   $('#ovP').textContent=`${(blob.size/1048576).toFixed(1)} MB · ${ext.toUpperCase()} · ${info}`;
   const A=$('#ovA');A.innerHTML='';const dl=document.createElement('a');dl.href=url;dl.download=name;dl.className='btn pri';dl.innerHTML=ic('save')+'Save to phone';A.append(dl);
