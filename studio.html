@@ -396,7 +396,7 @@ async function addFiles(list){if(!list.length)return;push();showOv(list.length>1
   hideOv();if(!S.sel)S.sel=S.clips[0]||null;renderAll();
   if(bad.length)note(`${bad.length} of ${list.length} file(s) could not be added: ${bad.join(', ')}. This phone's browser cannot open them; MP4 videos and JPG or PNG photos work best.`);
   else if(list.length>1)toast(`✅ ${list.length} files added one after another`)}
-async function makeAudio(blob,name,kind){const fid=newFid();DB.put('files',fid,blob).catch(()=>{});const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(blob);pool.append(a);await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r;setTimeout(r,4000)});return{id:uid++,fid,el:a,name,kind,vol:kind==='voice'?1:.7,at:0,off:0,dur:isFinite(a.duration)?a.duration:0,loop:kind==='music',fadeOut:kind==='music',fadeIn:false,duck:kind==='music',fx:'None'}}
+async function makeAudio(blob,name,kind){const fid=newFid();DB.put('files',fid,blob).catch(()=>{});const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(blob);pool.append(a);await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r;setTimeout(r,4000)});return{id:uid++,fid,el:a,name,kind,vol:kind==='voice'?1:.7,at:0,off:0,dur:isFinite(a.duration)?a.duration:0,loop:kind==='music',fadeOut:kind==='music',fadeIn:false,duck:false,fx:'None'}}
 /* the sound of one video as background music for the whole video: it becomes a track from the start, the clips' own sound is muted,
    and you choose whether the video's picture stays, and whether the photos are spread over the length of the sound */
 const choose=(t,p,opts)=>new Promise(r=>{showOv(t,p,false);opts.forEach(([l,v],i)=>$('#ovA').append(btn(l,()=>{hideOv();r(v)},i?'btn':'btn pri')))});
@@ -579,15 +579,44 @@ function showFrame(t){S.t=clamp(t,0,total());for(const p of S.texts){if(p.kind!=
 function updTime(){const T=total();scrub.max=T;scrub.value=S.t;$('#fpTime').textContent=fmt(S.t)+' / '+fmt(T);if(S.layers)updLph();$('#time').textContent=fmt(S.t)+' / '+fmt(T)}
 
 /* ---------- voiceover ---------- */
-async function toggleVoice(){if(vrec){vrec.stop();return}
+/* the microphone for singing and talking: no "echo cancelling" (on Android it switches the phone to call mode, which makes
+   the video very quiet and the voice sound like a phone call), no noise cutting, no automatic loudness */
+const MIC={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
+/* how late a recorded voice is: what you hear comes out of the speaker a little late, and the microphone adds a little more */
+function recLatency(st){let inL=.03;try{const v=st.getAudioTracks()[0].getSettings().latency;if(v>0&&v<1)inL=v}catch(e){}
+  const outL=AC?(AC.outputLatency||0)+(AC.baseLatency||0):.05;return clamp(inL+(outL||.05),.03,.6)}
+/* record your voice while the video plays. opts.sing: the Song screen's "Sing over this video" (the voice is "My voice") */
+async function toggleVoice(opts){opts=opts&&typeof opts==='object'?opts:{};if(vrec){vrec.stop();return}
   const MICMSG='You can still add a recording you already have with “Add a song or recording”.';
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){note('Recording your voice does not work here',(EMBED?'If you opened Chalchitra inside another app, open it in Chrome to record. ':'Please use Chrome to record. ')+MICMSG);return}
-  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}})}catch(e){note('The microphone is blocked',(e&&e.name==='NotAllowedError'?'Allow the microphone when your browser asks. ':'')+'If you opened Chalchitra inside Claude, open it in Chrome to record your voice. '+MICMSG);return}
-  const at=S.t,ch=[],t0=performance.now(),r=new MediaRecorder(st);vrec=r;
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:MIC})}catch(e){try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e2){note('The microphone is blocked',(e2&&e2.name==='NotAllowedError'?'Allow the microphone when your browser asks. ':'')+'If you opened Chalchitra inside Claude, open it in Chrome to record your voice. '+MICMSG);return}}
+  audioInit();try{await AC.resume()}catch(e){}
+  const ch=[],r=new MediaRecorder(st);let at=S.t,t0=performance.now();vrec=r;r.sing=!!opts.sing;
   r.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
-  r.onstop=async()=>{st.getTracks().forEach(x=>x.stop());vrec=null;pause();const dur=(performance.now()-t0)/1000;push();
-    const a=await makeAudio(new Blob(ch,{type:r.mimeType||'audio/webm'}),'Voiceover '+(S.audios.filter(x=>x.kind==='voice').length+1),'voice');a.at=at;a.dur=dur;a.loop=false;a.fadeOut=false;S.audios.push(a);renderAll()};
-  r.start();toast('Recording. Talk now, then tap Stop recording.');if(S.clips.length&&!S.playing)play()}
+  r.onstart=()=>{at=S.t;t0=performance.now()};
+  r.onstop=async()=>{const lat=recLatency(st);st.getTracks().forEach(x=>x.stop());vrec=null;pause();const dur=(performance.now()-t0)/1000;if(dur<.5){renderAll();return}push();
+    if(r.sing){S.audios.filter(x=>x.myVoice).forEach(x=>{x.el.pause();x.el.remove()});S.audios=S.audios.filter(x=>!x.myVoice)}
+    const a=await makeAudio(new Blob(ch,{type:r.mimeType||'audio/webm'}),r.sing?'My voice':'Voiceover '+(S.audios.filter(x=>x.kind==='voice').length+1),'voice');
+    Object.assign(a,{at,off:lat,dur:dur,loop:false,fadeOut:false,lat});if(r.sing)a.myVoice=true;S.audios.push(a);
+    /* your voice is on top: ask what to do with the video's own sound, which is the question everybody has next */
+    const vids=S.clips.filter(c=>c.kind==='video'&&c.vol>0);
+    if(!r.sing&&vids.length){renderAll();const v=await choose('Your voice is recorded 🎙','What should happen to the sound that was already in the video?',[['Turn the video’s sound off',0],['Keep it, but quieter',.3],['Keep it as it is',-1]]);
+      if(v>=0){S.clips.forEach(c=>{if(c.kind==='video')c.vol=v})}}
+    S.t=Math.max(0,at);renderAll();toast(r.sing?'🎙 Your singing is added. Set the loudness with the two sliders.':'🎙 Voice added. Change loudness in Volume.');play()};
+  if(opts.from!=null)S.t=opts.from;
+  r.start();toast(opts.sing?'Recording. Sing now! Earphones give the best sound.':'Recording. Talk now, then tap Stop recording.');if((S.clips.length||S.audios.length)&&!S.playing)play()}
+/* sing over a video's own sound (a song video, karaoke track…): its sound becomes the "music", you record "My voice" on top */
+async function singOver(){const c=voiceClip();if(!c||c.kind!=='video'){note('Add a video first');return}pause();
+  let a=S.audios.find(x=>x.song&&x.fromVideo&&x.g===c.id);
+  if(!a){const blob=await DB.get('files',c.fid);if(!blob){note('The video was not found on this phone');return}showOv('Getting ready…','',false);
+    a=await makeAudio(blob,'Sound of '+(c.name||'video').replace(/\.[^.]+$/,''),'music');if(!(a.el.duration>0)){hideOv();note('This video’s sound could not be opened');return}
+    push();S.audios.filter(x=>x.song).forEach(x=>x.el.pause());S.audios=S.audios.filter(x=>!x.song);
+    Object.assign(a,{song:true,fromVideo:true,orig:a.fid,g:c.id,at:startOf(S.clips.indexOf(c)),off:c.start,to:c.end,lock:{cs:c.start,off:c.start},loop:false,fadeIn:false,fadeOut:false,duck:false,keep:true,vol:c.vol||1,part:'full',fx:'None'});a.el.loop=false;
+    c.vol=0;S.mix='all';S.audios.push(a);hideOv()}
+  S.tab='song';renderAll();
+  /* count in, so you are ready when the music starts */
+  for(const n of['3','2','1']){showOv(n,'Get ready to sing… Earphones give the best sound.',false);await new Promise(r=>setTimeout(r,700))}hideOv();
+  await toggleVoice({sing:true,from:a.at});renderPanel()}
 
 /* ---------- auto-tune and singing score (all on the phone) ----------
    1. find the sung note every 6 ms (YIN pitch detection on a 11 kHz copy)
@@ -1389,14 +1418,17 @@ async function songSinger(a,m){if(!a)return;
 const singerMode=a=>a.aiPart==='inst'?'ai':a.qPart?'quick':'keep';
 function pSong(){const c=voiceClip(),a=songTrack(),i=S.audios.indexOf(a);
   if(!c)return`<p class="hint"><b>Step 1:</b> add the video of you singing (or record one).</p><div class="chips">${B('+ Add my video','add','','pri')}${B('🎥 Record a video','cam')}</div>`;
-  if(!a)return`<p class="hint"><b>Step 2:</b> pick the original song: an MP3, or a video that has the song in it.</p><div class="chips">${B('🎵 Pick the original song','songPick','','pri')}</div>`;
+  if(vrec&&vrec.sing)return`<p class="hint"><b>Recording…</b> Sing along. Tap Stop when you are done (it also stops at the end of the video).</p><div class="chips">${B('⏹ Stop recording','voice','','rec pri')}</div>`;
+  if(!a)return`<p class="hint"><b>Choose one:</b></p><div class="chips">${B('🎙 Sing over this video','singOver','','pri')}</div><p class="hint">The video plays (a song, a karaoke track…) and you sing. Its sound becomes the music, your voice goes on top, and you get two sliders. Earphones give the best sound.</p>`+
+    `<div class="chips">${B('🎵 Pick the original song','songPick')}</div><p class="hint">For a video where you already sang: add the real song from an MP3 or a video. It is lined up with your singing and the singer is taken out.</p>`;
   const m=singerMode(a);
-  return`<div class="chips"><b style="font-size:14px">🎵 ${esc(a.name)}</b>${B('Change song','songPick')}</div>`+
-    rng('🎤 My voice','voice','vol',0,2,.05,VOICE.vol,'p100')+rng('🎸 Music','au'+i,'vol',0,1.5,.05,a.vol,'p100')+
+  const mv=myVoice();
+  return`<div class="chips"><b style="font-size:14px">🎵 ${esc(a.name)}</b>${a.fromVideo?B('🎙 '+(mv?'Sing again':'Sing over it'),'singOver','',mv?'':'pri'):B('Change song','songPick')}</div>`+
+    (a.fromVideo&&!mv?'':rng('🎤 My voice','voice','vol',0,2,.05,VOICE.vol,'p100'))+rng(a.fromVideo?'🎸 Video sound':'🎸 Music','au'+i,'vol',0,1.5,.05,a.vol,'p100')+
     `<h3>Singer of the song</h3><div class="chips">${chip('🔇 Take out','singer','quick',m==='quick')}${chip('🤖 Take out better (AI)','singer','ai',m==='ai')}${chip('🔊 Keep','singer','keep',m==='keep')}</div>`+
     (a.mono&&m!=='ai'?`<p class="hint"><b>This song cannot be cleaned the quick way. Tap “Take out better (AI)”.</b></p>`:m==='quick'?`<p class="hint">Still hear the singer? Tap “Take out better (AI)”.</p>`:'')+
     `<div class="chips" style="margin-top:10px">${B('▶ Play from the start','songPlay','','pri')}${B('⬇️ Save video','goTool','export')}</div>`+
-    `<details class="more"><summary>Timing or key not right?</summary><div class="chips">${B('⏪ Music sooner','songNudge','.1')}${B('Music later ⏩','songNudge','-.1')}${B('🔗 Line up again','songSync')}</div><p class="hint">If the music is behind your singing, tap “Music sooner” a few times.</p>`+
+    `<details class="more"><summary>Timing or key not right?</summary>${mv&&mv.lat!=null?`<div class="chips">${B('⏪ My voice sooner','voiceNudge','.05')}${B('My voice later ⏩','voiceNudge','-.05')}</div><p class="hint">If your voice comes after the music, tap “My voice sooner” a few times.</p>`:''}${a.fromVideo?'':`<div class="chips">${B('⏪ Music sooner','songNudge','.1')}${B('Music later ⏩','songNudge','-.1')}${B('🔗 Line up again','songSync')}</div><p class="hint">If the music is behind your singing, tap “Music sooner” a few times.</p>`}`+
     `<div class="chips"><b style="font-size:13px">Key</b>${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}</div></details>`}
 /* open the song file, check it, line it up with the singing video and take the singer out */
 async function setupSong(f){pause();showOv('Getting the song ready…','Opening the song. This stays on your phone.');let mono=false,dur=0,buf=null;
@@ -1518,7 +1550,7 @@ const TOOLS=[
   ['split','split','Split',pSplit,1,'edit','Cut a clip in two at the playhead','Move the playhead to where you want to cut, then tap Split here.'],
   ['speed','speed','Speed',pSpeed,1,'edit','Slow motion or fast forward','Pick a speed. Less than 1× is slow motion.'],
   ['volume','volume','Volume',pVolume,0,'edit','Make your voice, a clip or the music louder or quieter','Slide to change how loud each sound is.'],
-  ['song','headphones','Sing with the original song',pSong,0,'add','Your singing video + the real song: singer taken out, lined up, two volume sliders','Pick the song. The app lines it up and takes the singer out by itself.'],
+  ['song','headphones','Sing with the original song',pSong,0,'add','Your singing video + the real song: singer taken out, lined up, two volume sliders','Sing over your video, or add the original song to a video where you already sang.'],
   ['vfx','mic','Voice and auto-tune',pVfx,0,'edit','Auto-tune, echo, KTV, concert, deep voice and more for a video\'s sound','Pick an effect. The video plays so you can hear it.'],
   ['crop','crop','Crop and rotate',pCrop,1,'edit','Zoom in, turn or mirror a clip','Zoom in to cut off the edges, then move the picture.'],
   ['reverse','reverse','Reverse',pReverse,1,'edit','Play a clip backwards','Makes the selected video play backwards.'],
@@ -1668,6 +1700,7 @@ const A={
   tPos:v=>{push();S.selText.y=+v;S.selText.x=.5},
   async dupText(){const o=S.selText,t={...o,id:uid++,y:Math.min(.95,o.y+.08)};if(o.kind==='pip'&&o.mk==='video')try{t.el=await loadVideo(o.el.src)}catch(e){return}push();S.texts.push(t);S.selText=t},
   delText(){push();const t=S.selText;if(t.el&&t.mk==='video')t.el.pause();S.texts.splice(S.texts.indexOf(t),1);S.selText=null},
+  singOver:()=>singOver(),voiceNudge:v=>{const m=myVoice();if(!m)return;push();m.off=Math.max(0,(m.off||0)+(+v));toast(+v>0?'⏪ Voice 0.05 s sooner':'⏩ Voice 0.05 s later');S.t=Math.max(m.at,S.t-2);play()},
   songPick:()=>$('#songIn').click(),singer:async v=>{const a=songTrack();await songSinger(a,v);S.t=a?a.at:0;play()},songSync:async()=>{const a=songTrack();if(!a)return;await syncSong(a);if(a.qPart)await songSinger(a,'quick');S.t=a.at;play()},songPlay:()=>{const a=songTrack();S.t=a?a.at:0;play()},
   songNudge:v=>{const a=songTrack();if(!a)return;push();const d=+v;if(a.lock)a.lock.off=Math.max(0,a.lock.off+d);else a.off=Math.max(0,(a.off||0)+d);lockTracks();toast(d>0?'⏪ Music 0.1 s sooner':'⏩ Music 0.1 s later');S.t=Math.max(a.at,S.t-2);play()},
   fitSong:()=>{const a=longestSong();if(!a){note('Add a song first','Tap Music, then “Add a song or recording”.');return}const L=Math.min(songLen(a),S.status60?60:1e9);if(!fitPhotos(L)){note('Nothing to stretch','This works when your video has photos: they stay on screen while the song plays.');return}toast(`📏 Video is now ${fmt(total())} long`);play()},

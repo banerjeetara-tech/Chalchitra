@@ -1,6 +1,6 @@
 // Offline cache. Network first, so a new version shows up on the next visit; the cache answers when offline.
 // The RAW decoder (lib/flashraw, about 8 MB) is cached the first time a RAW file is opened, not up front.
-const C = 'chalchitra-v31';
+const C = 'chalchitra-v32';
 const FILES = ['./', 'index.html', 'video.js', 'music.js', 'studio.html', 'quick.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'samples/portrait.jpg', 'samples/skyline.jpg', 'samples/waterfall.jpg', 'samples/beach.jpg', 'samples/camera.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
