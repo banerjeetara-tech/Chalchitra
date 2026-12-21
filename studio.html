@@ -308,7 +308,7 @@ async function loadProject(p){showOv('Opening project…','');const cache={};
   S.clips=[];for(const c of p.clips||[]){try{const n=c.kind==='gen'?{...c,el:null}:{...c,el:await getEl(c.fid,c.kind)};if(c.bgrFid)try{n.bgrEl=await getEl(c.bgrFid,'image')}catch(e){}S.clips.push(n)}catch(e){}}
   S.audios=[];for(const a of p.audios||[]){try{const el=await getEl(a.fid,'audio');el.loop=a.loop;S.audios.push({...a,el})}catch(e){}}
   S.texts=[];for(const t of p.texts||[]){if(t.kind==='pip'){try{S.texts.push({...t,el:await getEl(t.fid,t.mk)})}catch(e){}}else S.texts.push(t)}Object.assign(S,{ratio:p.ratio||'9:16',q:p.q||'720',bg:p.bg||'#000000',bgMode:p.bgMode||'blur',fade:p.fade??.4,mix:p.mix||'all',viz:p.viz||'None',vizC:p.vizC||'#ff5a5f'});
-  uid=1+Math.max(0,...S.clips.map(c=>c.id),...S.texts.map(t=>t.id),...S.audios.map(a=>a.id));S.sel=S.clips[0]||null;S.t=0;setSize();hideOv();renderAll();if(S.clips.some(c=>c.bgr&&c.bgr!=='none')||S.texts.some(t=>t.bgr&&t.bgr!=='none'))needSeg();if(S.clips.some(c=>c.d3&&c.d3!=='None'))load3D().then(()=>{if(!S.playing)draw()}).catch(()=>{})}
+  uid=1+Math.max(0,...S.clips.map(c=>c.id),...S.texts.map(t=>t.id),...S.audios.map(a=>a.id));S.sel=S.clips[0]||null;S.t=0;setSize();hideOv();renderAll();if(S.clips.some(c=>c.outfit))needSeg2();if(S.clips.some(c=>c.bgr&&c.bgr!=='none')||S.texts.some(t=>t.bgr&&t.bgr!=='none'))needSeg();if(S.clips.some(c=>c.d3&&c.d3!=='None'))load3D().then(()=>{if(!S.playing)draw()}).catch(()=>{})}
 async function newProject(){pause();S.clips=[];S.texts=[];S.audios.forEach(a=>a.el.pause());S.audios=[];S.sel=S.selText=null;S.t=0;hist.length=0;try{await DB.clear('files');await DB.clear('proj')}catch(e){}renderAll()}
 
 /* ---------- undo ---------- */
@@ -490,7 +490,7 @@ function drawFX(c,local){const fx=c.fx;if(!fx||fx==='None')return;cx.save();
 function draw(){cx.fillStyle=S.bg;cx.fillRect(0,0,W,H);
   if(!S.clips.length){cx.fillStyle='#8b92a3';cx.font=`${W*.045}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.audios.length?'Music only. Tap play to listen.':'Tap + to add videos and photos',W/2,H/2);if(S.audios.length){const v=S.viz;S.viz=v==='None'?'Bars':v;drawViz();S.viz=v}return}
   const a=clipAt(S.t),c=a.c,tr=trState(a);applyKF(c,a.local);
-  if(!(c.bgr&&c.bgr!=='none'&&c.kind!=='gen'&&drawCutClip(c,a,tr))){
+  if(!(((c.bgr&&c.bgr!=='none')||c.outfit)&&c.kind!=='gen'&&drawCutClip(c,a,tr))){
   if(c.fit==='contain'&&S.bgMode==='blur')drawBlurBg(c);
   drawClip(c,a.local,false,tr);if(c.kind!=='gen')drawAdj(c)}if(c.toon&&c.toon!=='None')toon(c.toon);drawFX(c,a.local);if(c.d3&&c.d3!=='None'&&window.THREE)try{render3D(c,a.local)}catch(e){}
   if(tr){const k=tr.k,O={Fade:['#000',k],Flash:['#fff',k],Zoom:['#fff',k*.5],Spin:['#000',k*.5],Blur:['#000',k*.4],'3D flip':['#000',k*.5],'3D cube':['#000',k*.6]}[tr.type];
@@ -1053,18 +1053,49 @@ function personMask(src,w,h){if(!SEG)return null;const iw=256,ih=Math.max(2,Math
   return out}
 function cutout(src,w,h){const m=personMask(src,w,h);if(!m)return null;if(!segK)segK=document.createElement('canvas');if(segK.width!==w||segK.height!==h){segK.width=w;segK.height=h}
   const x=segK.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,w,h);x.drawImage(src,0,0,w,h);x.globalCompositeOperation='destination-in';x.imageSmoothingEnabled=true;x.filter=`blur(${Math.max(1,w/400)}px)`;x.drawImage(m,0,0,w,h);x.filter='none';x.globalCompositeOperation='source-over';return segK}
-function drawCutClip(c,a,tr){if(!SEG){needSeg();return false}if(!segL)segL=document.createElement('canvas');if(segL.width!==W||segL.height!==H){segL.width=W;segL.height=H}
+function drawCutClip(c,a,tr){const bg=c.bgr&&c.bgr!=='none';if(bg&&!SEG){needSeg();if(!c.outfit)return false}if(c.outfit&&!SEG2){needSeg2();if(!bg||!SEG)return false}
+  if(!segL)segL=document.createElement('canvas');if(segL.width!==W||segL.height!==H){segL.width=W;segL.height=H}
   const keep=cx;cx=segL.getContext('2d');cx.clearRect(0,0,W,H);try{drawClip(c,a.local,false,tr);drawAdj(c)}finally{cx=keep}
+  if(c.outfit&&SEG2)recolorOutfit(segL,c.outfit);
+  if(!bg||!SEG){if(c.fit==='contain'&&S.bgMode==='blur')drawBlurBg(c);cx.drawImage(segL,0,0);return true}
   const K=cutout(segL,W,H);cx.save();
-  if(c.bgr==='blur'){cx.filter=`blur(${Math.round(W/60)}px)`;cx.drawImage(segL,0,0);cx.filter='none'}
+  if(c.bgr==='bw'){cx.filter='grayscale(1)';cx.drawImage(segL,0,0);cx.filter='none'}
+  else if(c.bgr==='blur'){cx.filter=`blur(${Math.round(W/60)}px)`;cx.drawImage(segL,0,0);cx.filter='none'}
   else if(c.bgr==='color'){cx.fillStyle=c.bgrC||'#00b140';cx.fillRect(0,0,W,H)}
   else if(c.bgr==='photo'&&c.bgrEl){const im=c.bgrEl,k=Math.max(W/im.naturalWidth,H/im.naturalHeight);cx.drawImage(im,(W-im.naturalWidth*k)/2,(H-im.naturalHeight*k)/2,im.naturalWidth*k,im.naturalHeight*k)}
   cx.drawImage(K||segL,0,0);cx.restore();return true}
+/* outfit colour: a second MediaPipe model that knows hair, skin and clothes; only the clothes are re-coloured, keeping their folds and shadows */
+let SEG2=null,seg2Loading=null,seg2Fail='',seg2In=null,seg2M=null,ofK=null;
+function loadSeg2(){if(SEG2)return Promise.resolve(SEG2);if(seg2Loading)return seg2Loading;
+  seg2Loading=(async()=>{const vision=await import(MPV+'/vision_bundle.mjs'),fs=await vision.FilesetResolver.forVisionTasks(MPV+'/wasm');
+    const o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',delegate:d},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false});
+    try{SEG2=await vision.ImageSegmenter.createFromOptions(fs,o('GPU'))}catch(e){SEG2=await vision.ImageSegmenter.createFromOptions(fs,o('CPU'))}seg2Fail='';return SEG2})();
+  seg2Loading.catch(e=>{seg2Loading=null;seg2Fail=String(e&&e.message||e)||'failed'});return seg2Loading}
+function needSeg2(force){if(SEG2||seg2Loading||(seg2Fail&&!force))return;toast('Loading the AI that finds clothes… (needs internet the first time)');
+  loadSeg2().then(()=>{toast('✅ Outfit colour ready');if(!S.playing)draw();if(S.tab==='person')renderPanel()}).catch(()=>{note('The outfit AI could not load. Please check your internet and try again.');if(S.tab==='person')renderPanel()})}
+function clothesMask(src,w,h){if(!SEG2)return null;const iw=256,ih=256;if(!seg2In)seg2In=document.createElement('canvas');seg2In.width=iw;seg2In.height=ih;
+  seg2In.getContext('2d').drawImage(src,0,0,iw,ih);let out=null;
+  try{SEG2.segment(seg2In,r=>{const ms=r.confidenceMasks;if(!ms||ms.length<5)return;const m=ms[4],a=m.getAsFloat32Array(),o5=ms[5]?ms[5].getAsFloat32Array():null,mw=m.width,mh=m.height;if(!seg2M)seg2M=document.createElement('canvas');seg2M.width=mw;seg2M.height=mh;
+    const x=seg2M.getContext('2d'),d=x.createImageData(mw,mh);for(let i=0;i<a.length;i++)d.data[i*4+3]=clamp(((o5?a[i]+o5[i]:a[i])-.15)/.3,0,1)*255;x.putImageData(d,0,0);out=seg2M})}catch(e){}
+  return out}
+function recolorOutfit(cv,col){const w=cv.width,h=cv.height,m=clothesMask(cv,w,h);if(!m)return;if(!ofK)ofK=document.createElement('canvas');if(ofK.width!==w||ofK.height!==h){ofK.width=w;ofK.height=h}
+  const x=ofK.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,w,h);x.filter='grayscale(1) brightness(1.3) contrast(1.1)';x.drawImage(cv,0,0);x.filter='none';
+  x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,w,h);
+  x.globalCompositeOperation='destination-in';x.filter=`blur(${Math.max(1,w/300)}px)`;x.drawImage(m,0,0,w,h);x.filter='none';x.globalCompositeOperation='source-over';
+  cv.getContext('2d').drawImage(ofK,0,0)}
+const OUTFITS=[['#d62828','Red'],['#f77f00','Orange'],['#fcbf49','Yellow'],['#2a9d8f','Green'],['#1d4ed8','Blue'],['#7b2cbf','Purple'],['#e85d9e','Pink'],['#7f5539','Brown'],['#ffffff','White'],['#222222','Black']];
+function pPerson(){const c=S.sel;if(!c)return noSel;if(c.kind==='gen')return`<p class="hint">Pick a video or photo of a person in the timeline.</p>`;const b=c.bgr||'none';
+  return`<p class="hint">Working on clip ${S.clips.indexOf(c)+1}. Works best when the person is clearly seen. Needs internet the first time, then works on this phone.</p>`+
+  `<h3>Background</h3><div class="chips">${[['none','Normal'],['bw','Person in colour, rest black & white'],['blur','Blur background']].map(([k,l])=>chip(l,'bgr',k,b===k)).join('')}</div>`+
+  `<h3>Outfit colour</h3><div class="chips">${chip('Off','outfit','',!c.outfit)}${OUTFITS.map(([v,l])=>`<button class="chip${c.outfit===v?' on':''}" data-act="outfit" data-v="${v}"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${v};border:1px solid #0003;margin-right:6px;vertical-align:-2px"></span>${l}</button>`).join('')}</div>`+
+  `<div class="row"><span>Any colour</span><input type="color" data-o="clip" data-k="outfit" value="${c.outfit||'#d62828'}"></div>`+
+  `<div class="chips">${B('Do this on all clips','personAll')}</div>`+
+  `<p class="hint">${(b!=='none'&&!SEG&&segLoading)||(c.outfit&&!SEG2&&seg2Loading)?'Loading the AI…':(segFail&&b!=='none')||(seg2Fail&&c.outfit)?'Could not load the AI. Check your internet and tap the option again.':'Tip: it changes the colour of clothes, not hair or skin. Very dark clothes change less.'}</p>`}
 const cutTarget=()=>S.selText&&S.selText.kind==='pip'?S.selText:S.sel;
 function pCut(){const o=cutTarget();if(!o)return noSel;const pip=o.kind==='pip',cur=o.bgr||'none';
   if(!pip&&o.kind==='gen')return`<p class="hint">Pick a video or photo of a person in the timeline.</p>`;
   return`<p class="hint">Working on your ${pip?'overlay “'+esc(o.name)+'”':'clip '+(S.clips.indexOf(o)+1)}. Works best with people. Needs internet the first time (about 1 MB), then works on this phone.</p>`+
-  `<div class="chips">${(pip?[['none','Off'],['remove','Remove background']]:[['none','Off'],['blur','Blur background'],['color','Colour background'],['photo','Photo background']]).map(([k,l])=>chip(l,'bgr',k,cur===k)).join('')}</div>`+
+  `<div class="chips">${(pip?[['none','Off'],['remove','Remove background']]:[['none','Off'],['bw','Black & white background'],['blur','Blur background'],['color','Colour background'],['photo','Photo background']]).map(([k,l])=>chip(l,'bgr',k,cur===k)).join('')}</div>`+
   (!pip&&cur==='color'?`<div class="row"><span>Colour</span><input type="color" data-o="clip" data-k="bgrC" value="${o.bgrC||'#00b140'}"></div>`:'')+
   (!pip&&cur==='photo'?`<div class="chips">${B(o.bgrEl?'Change background photo':'+ Pick background photo','bgrPick','','pri')}</div>`:'')+
   `<p class="hint">${SEG?'The AI is ready.':segLoading?'Loading the AI…':segFail?'Could not load the AI. Check your internet and pick an option again.':''} ${pip?'Tip: remove the background of a person video and place them in front of your main video.':'Tip: to put a person in front of another video, add them as an Overlay and remove the background there.'}</p>`}
@@ -1569,6 +1600,7 @@ const TOOLS=[
   ['effects','sparkles','Effects',pEffects,1,'look','Snow, hearts, glitch, old film and more','Tap an effect to add it to this clip.'],
   ['trans','trans','Transitions',pTrans,1,'look','How one clip changes into the next','Pick how this clip changes into the next one.'],
   ['canvas','canvas','Canvas and background',pFormat,0,'look','Shape for Reels, YouTube or Instagram','Pick the shape of your video and the background.'],
+  ['person','person','Colour pop and outfit',pPerson,1,'smart','Keep the person in colour and make the rest black & white, or change the colour of their clothes (AI)','Pick a background look or an outfit colour.'],
   ['cutout','person','Remove background',pCut,1,'smart','Blur or replace what is behind a person (AI)','Finds the person and changes what is behind them.'],
   ['caps','captions','Auto captions',pCaps,0,'smart','Turns speech into words on screen (AI)','Listens to the speech and writes the words for you.'],
   ['keys','keys','Animate (keyframes)',pKeys,0,'smart','Make text, stickers or clips move over time','Set a position at one moment, then another: it moves between them.'],
@@ -1579,7 +1611,7 @@ const TOOLS=[
   ['photo','camera','Save a photo of this frame',pPhoto,0,'save','Save the picture at the playhead, or make a collage','Saves the picture at the playhead as a photo.'],
   ['photoed','brush','Edit a photo',null,0,'save','Open the photo editor']];
 const TOOL=Object.fromEntries(TOOLS.map(t=>[t[0],t]));
-const BAR=[['media','plus','Add'],['song','headphones','Song'],['volume','volume','Volume'],['trim','scissors','Cut'],['audio','music','Music'],['vfx','mic','Voice FX'],['text','type','Text'],['fx','filter','Filters'],['freeze','freeze','Freeze'],['speed','speed','Speed'],['sticker','sticker','Stickers'],['canvas','canvas','Canvas']];
+const BAR=[['media','plus','Add'],['song','headphones','Song'],['volume','volume','Volume'],['trim','scissors','Cut'],['audio','music','Music'],['vfx','mic','Voice FX'],['text','type','Text'],['fx','filter','Filters'],['person','person','Person'],['freeze','freeze','Freeze'],['speed','speed','Speed'],['sticker','sticker','Stickers'],['canvas','canvas','Canvas']];
 const GROUPS=[['edit','Edit clips'],['add','Add'],['look','Look'],['smart','Smart tools'],['save','Save']];
 $('#tabsc').innerHTML=BAR.map(([k,i,l])=>`<button data-tab="${k}"><span>${ic(i)}</span>${l}</button>`).join('');
 $('#moreB').innerHTML=`<span>${ic('more')}</span>More`;
@@ -1675,6 +1707,8 @@ const A={
   kfAdd(){const o=kfTarget();if(!o)return;push();upsertKF(o,kfLocal(o));toast('Moment marked. Move the playhead, change something, and it moves between them.')},
   kfClear(){const o=kfTarget();push();o.kf=[]},kfDel:v=>{const o=kfTarget();push();o.kf=o.kf.filter((_,i)=>i!=v)},
   kfGo:v=>{const o=kfTarget(),k=o.kf[+v];S.t=(isClip(o)?startOf(S.clips.indexOf(o)):o.start)+k.t+.001},
+  outfit:v=>{const c=S.sel;if(!c)return;push();c.outfit=v||'';if(v)needSeg2(true)},
+  personAll:()=>{const c=S.sel;if(!c)return;push();S.clips.forEach(o=>{if(o.kind!=='gen'){o.bgr=c.bgr||'none';o.outfit=c.outfit||''}});toast('Done on all clips')},
   bgr:v=>{const o=cutTarget();if(!o)return;push();o.bgr=v;if(v!=='none')needSeg(true);if(v==='photo'&&!o.bgrEl)bgrIn.click()},bgrPick:()=>bgrIn.click(),
   capGo:()=>autoCaptions(),capLang:v=>{S.capLang=v;S.capQ=null;try{localStorage.setItem('chal_caplang',v)}catch(e){}},capQ:v=>{S.capQ=v},
   capStyle:v=>{push();S.texts.forEach(t=>{if(t.cap)Object.assign(t,CAPST[v])})},capPos:v=>{push();S.texts.forEach(t=>{if(t.cap){t.y=+v;t.x=.5}})},
