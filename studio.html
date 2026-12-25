@@ -413,7 +413,7 @@ async function soundForAll(c){if(!c||c.kind!=='video')return;const blob=await DB
   if(!how)return;
   let files=[];if(how==='video'||how==='photo'||how==='photos'){files=await pickFiles(how==='video'?'video/*':'image/*',how==='photos');
     if(how==='photo')files=files.slice(0,1);if(!files.length){toast('Nothing was picked, so nothing changed');return}}
-  push();const a=await makeAudio(blob,'Sound of '+(c.name||'video').replace(/\.[^.]+$/,''),'music');Object.assign(a,{at:0,off:c.start,to:c.end,loop:false,fadeIn:false,fadeOut:true,duck:false,vol:1,fx:c.vfx||'None',keep:true});a.el.loop=false;
+  push();const a=await makeAudio(blob,'Sound of '+(c.name||'video').replace(/\.[^.]+$/,''),'music');Object.assign(a,{at:0,off:c.start,to:c.end,loop:false,fadeIn:false,fadeOut:true,duck:false,vol:1,fx:c.vfx||'None',keep:true,fromFid:c.fid});a.el.loop=false;
   if(how!=='same'){const i=S.clips.indexOf(c);S.clips.splice(i,1);S.sel=S.clips[Math.min(i,S.clips.length-1)]||null}
   S.audios.push(a);S.clips.forEach(x=>{if(x.kind==='video')x.vol=0});S.t=0;
   const L=(c.end-c.start)/Math.max(.1,c.speed);
@@ -1498,8 +1498,13 @@ async function setupSong(f){pause();showOv('Getting the song ready…','Opening 
   if(mono){await songSinger(a,'ai');renderAll()}
   if(z&&z.z<=4)toast('Song added. Play it: if the timing is off, open “Timing or key not right?”.');else toast((z?'🎵 Song lined up':'🎵 Song added')+(z&&z.d&&a.semi?', moved to your key':'')+(a.qPart?', singer taken out':'')+'. Use the sliders for loudness.');
   S.t=a.at;play()}
+/* the background-music track made from this video's sound (its own sound is muted then, so effects go on the track) */
+const musicOf=c=>c&&c.fid&&S.audios.find(a=>a.fromFid===c.fid);
+const trackFx=a=>{const i=S.audios.indexOf(a);return`<h3>Effect on ${esc(a.name)}</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`};
 function pVfx(){const c=S.sel;let h=`<div class="chips">${B('🎵 Sing with the original song','goTool','song','pri')}${B('🎤 Karaoke: sing with a song','sing','karaoke')}${B('👯 Duet','sing','duet')}${B('🎥 Record a video','cam')}</div>`;
-  if(!c||c.kind!=='video')return h+`<p class="hint">Tap a video in the timeline, or record one. Effects for a song or voiceover are in Music, under each track.</p>`+pTuneSet();
+  if(!c||c.kind!=='video'){const ms=S.audios.filter(a=>a.kind==='music').slice(0,3);return h+(ms.length?ms.map(trackFx).join('')+`<p class="hint">Echo, KTV, Concert and Dreamy add a room sound. The effect is kept when you save the video or get the MP3.</p>`:`<p class="hint">Tap a video in the timeline, or record one. Effects for a song or voiceover are in Music, under each track.</p>`+pTuneSet())}
+  {const m=musicOf(c);if(m)return h+trackFx(m)+`<p class="hint">This video’s sound is your background music now, so the effect goes on the music. It is kept when you save the video or get the MP3.</p>`;
+   const bgm=S.audios.filter(a=>a.fromFid);if(!c.vol&&!tunedOf(c)&&bgm.length)return h+bgm.map(trackFx).join('')+`<p class="hint">This video is muted so your background music plays. The effect goes on the music and is kept when you save.</p>`}
   const tu=tunedOf(c);
   h+=`<h3>Auto-tune for clip ${S.clips.indexOf(c)+1}</h3><div class="chips">${tu?B('✨ Auto-tune again','tune','','pri')+B('Remove auto-tune','untune'):B('✨ Auto-tune this voice','tune','','pri')}${B('🎯 Score my singing','score')}</div>`+pTuneSet();
   return h+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'cvfx',f,(c.vfx||'None')===f)).join('')}</div><div class="chips">${B('Use on all clips','cvfxAll')}</div>`+
@@ -1708,7 +1713,7 @@ const A={
   cam(){openCam('solo')},sing:v=>openCam(v),
   tune:()=>tuneClip(S.sel),untune(){untuneClip(S.sel)},score:()=>scoreClip(S.sel),tuneTrack:v=>tuneTrack(S.audios[+v]),
   tkey(v){TUNE.key=v},tscale(v){TUNE.scale=v},tstr(v){TUNE.str=v},
-  cvfx(v){const c=S.sel;if(!c||c.kind!=='video')return;push();c.vfx=v;const tu=tunedOf(c);if(tu)tu.fx=v;else if(!c.vol)c.vol=1;pause();S.t=startOf(S.clips.indexOf(c))+.01;play()},
+  cvfx(v){const c=S.sel;if(!c||c.kind!=='video')return;{const m=musicOf(c);if(m){push();m.fx=v;S.t=m.at;pause();play();return}}push();c.vfx=v;const tu=tunedOf(c);if(tu)tu.fx=v;else if(!c.vol)c.vol=1;pause();S.t=startOf(S.clips.indexOf(c))+.01;play()},
   cvfxAll(){const v=S.sel&&S.sel.vfx||'None';push();S.clips.forEach(c=>{if(c.kind==='video')c.vfx=v});toast('Voice effect on all video clips')},
   fit:v=>{push();S.sel.fit=v},
   rot(){push();S.sel.rot=((S.sel.rot||0)+90)%360},flip(){push();S.sel.flip=!S.sel.flip},flipV(){push();S.sel.flipV=!S.sel.flipV},
