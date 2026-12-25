@@ -1866,7 +1866,7 @@ addEventListener('message',e=>{const d=e.data;if(e.source!==parent||!d)return;
   if(d.type==='chal-go'){if(d.tool)goTool(d.tool);return}
   if(d.type!=='chal-add'||!d.files||!d.files.length)return;const j={files:[...d.files],tool:d.tool,action:d.action};if(booted)runJob(j);else handed.push(j)});
 setSize();setPlayIcon(false);renderAll();
-(async()=>{const inbox=await readInbox().catch(()=>[]);try{const p=await DB.get('proj','current');if(p&&p.clips&&p.clips.length){showOv('Continue your last project?',`${p.clips.length} clip(s) saved on this phone.`+(handed.length?' Your new videos will be added after this.':''),false);$('#ovA').append(btn('Continue',async()=>{await loadProject(p);bootDone(inbox)},'btn pri'),btn('Start new',async()=>{hideOv();await newProject();bootDone(inbox)}));return}}catch(e){}bootDone(inbox)})();
+(async()=>{const inbox=await readInbox().catch(()=>[]);try{const p=await DB.get('proj','current');const nc=p&&p.clips?p.clips.length:0,na=p&&p.audios?p.audios.length:0;if(nc||na){showOv('Continue your last project?',(nc?`${nc} clip(s) saved on this phone.`:'Your music is saved on this phone.')+(handed.length?' Your new videos will be added after this.':''),false);$('#ovA').append(btn('Continue',async()=>{await loadProject(p);bootDone(inbox)},'btn pri'),btn('Start new',async()=>{hideOv();await newProject();bootDone(inbox)}));return}}catch(e){}bootDone(inbox)})();
 if(parent!==window)try{parent.postMessage({type:'chal-studio-ready'},'*')}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')readInbox().then(addInbox)});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
