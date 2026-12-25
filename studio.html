@@ -387,7 +387,7 @@ async function loadImage(url){const img=new Image();img.src=url;await img.decode
     const b=await new Promise(r=>c.toBlob(r,'image/webp',.92));if(!b)return img;const s2=new Image();s2.src=URL.createObjectURL(b);await s2.decode();return s2}catch(e){return img}}
 function vthumb(v){return new Promise(r=>{let done=false;const f=()=>{if(done)return;done=true;v.onseeked=null;try{r(thumbOf(v,v.videoWidth,v.videoHeight))}catch(e){r('')}};v.onseeked=f;setTimeout(f,3000);v.currentTime=Math.min(.5,(v.duration||1)/2)})}
 const IMGX=/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
-async function addFiles(list){if(!list.length)return;push();showOv(list.length>1?`Adding ${list.length} files…`:'Adding media…','');let n=0;const bad=[];
+async function addFiles(list,o={}){if(!list.length)return;if(!o.quiet)push();showOv(list.length>1?`Adding ${list.length} files…`:'Adding media…','');let n=0;const bad=[];
   for(const f of list){const url=URL.createObjectURL(f),fid=newFid();try{
     if((f.type||'').startsWith('image')||(!f.type&&IMGX.test(f.name||''))){const img=await loadImage(url);S.clips.push(mk({kind:'image',el:img,fid,name:f.name,dur:15,end:3,thumb:thumbOf(img,img.naturalWidth,img.naturalHeight)}))}
     else{const v=await loadVideo(url);const d=isFinite(v.duration)?v.duration:10;const th=await vthumb(v);S.clips.push(mk({kind:'video',el:v,fid,name:f.name,dur:d,end:d,thumb:th}))}
@@ -395,20 +395,38 @@ async function addFiles(list){if(!list.length)return;push();showOv(list.length>1
   }catch(e){bad.push(f.name||'file');URL.revokeObjectURL(url)}$('#ovBar').style.width=(++n/list.length*100)+'%'}
   hideOv();if(!S.sel)S.sel=S.clips[0]||null;renderAll();
   if(bad.length)note(`${bad.length} of ${list.length} file(s) could not be added: ${bad.join(', ')}. This phone's browser cannot open them; MP4 videos and JPG or PNG photos work best.`);
-  else if(list.length>1)toast(`✅ ${list.length} files added one after another`)}
+  else if(list.length>1&&!o.quiet)toast(`✅ ${list.length} files added one after another`);
+  if(!o.quiet&&!bad.length&&list.some(f=>(f.type||'').startsWith('image')||IMGX.test(f.name||'')))await offerFit()}
 async function makeAudio(blob,name,kind){const fid=newFid();DB.put('files',fid,blob).catch(()=>{});const a=new Audio();a.preload='auto';a.src=URL.createObjectURL(blob);pool.append(a);await new Promise(r=>{a.onloadedmetadata=r;a.onerror=r;setTimeout(r,4000)});return{id:uid++,fid,el:a,name,kind,vol:kind==='voice'?1:.7,at:0,off:0,dur:isFinite(a.duration)?a.duration:0,loop:kind==='music',fadeOut:kind==='music',fadeIn:false,duck:false,fx:'None'}}
 /* the sound of one video as background music for the whole video: it becomes a track from the start, the clips' own sound is muted,
    and you choose whether the video's picture stays, and whether the photos are spread over the length of the sound */
-const choose=(t,p,opts)=>new Promise(r=>{showOv(t,p,false);opts.forEach(([l,v],i)=>$('#ovA').append(btn(l,()=>{hideOv();r(v)},i?'btn':'btn pri')))});
+/* more than two answers are stacked one under another, full width, so they are easy to tap on a phone */
+const choose=(t,p,opts)=>new Promise(r=>{showOv(t,p,false);opts.forEach(([l,v],i)=>{const b=btn(l,()=>{hideOv();r(v)},i?'btn':'btn pri');if(opts.length>2)b.style.width='100%';$('#ovA').append(b)})});
+/* pick files with the phone's file picker; resolves with [] if the person cancels */
+function pickFiles(accept,multi){return new Promise(r=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=!!multi;i.hidden=true;let done=false;const fin=v=>{if(done)return;done=true;i.remove();r(v)};
+  i.onchange=()=>fin([...i.files]);i.addEventListener('cancel',()=>fin([]));document.body.append(i);i.click()})}
 async function soundForAll(c){if(!c||c.kind!=='video')return;const blob=await DB.get('files',c.fid);if(!blob){note('The original video was not found on this phone');return}
-  const keep=await choose('Use this video as background music','Its sound will play from the start, under your photos. Should the video itself still be shown?',[['Only its sound (hide the video)',false],['Show the video too',true]]);
+  const others=S.clips.some(x=>x!==c);
+  const how=await choose('Use this video’s sound as music','The sound plays from the start. What should people see while it plays?',[
+    ['Show this video too','same'],['Show a different video','video'],['Show one photo','photo'],['Show several photos (slideshow)','photos'],
+    [others?'Hide this video, keep the rest':'Music only (moving bars)','none'],['Cancel',null]]);
+  if(!how)return;
+  let files=[];if(how==='video'||how==='photo'||how==='photos'){files=await pickFiles(how==='video'?'video/*':'image/*',how==='photos');
+    if(how==='photo')files=files.slice(0,1);if(!files.length){toast('Nothing was picked, so nothing changed');return}}
   push();const a=await makeAudio(blob,'Sound of '+(c.name||'video').replace(/\.[^.]+$/,''),'music');Object.assign(a,{at:0,off:c.start,to:c.end,loop:false,fadeIn:false,fadeOut:true,duck:false,vol:1,fx:c.vfx||'None',keep:true});a.el.loop=false;
-  if(!keep){const i=S.clips.indexOf(c);S.clips.splice(i,1);S.sel=S.clips[Math.min(i,S.clips.length-1)]||null}
+  if(how!=='same'){const i=S.clips.indexOf(c);S.clips.splice(i,1);S.sel=S.clips[Math.min(i,S.clips.length-1)]||null}
   S.audios.push(a);S.clips.forEach(x=>{if(x.kind==='video')x.vol=0});S.t=0;
-  const L=(c.end-c.start)/Math.max(.1,c.speed),photos=S.clips.filter(x=>x.kind!=='video'),fixed=S.clips.filter(x=>x.kind==='video').reduce((t,x)=>t+clen(x),0),T=total(),each=(L-fixed)/Math.max(1,photos.length);
+  const L=(c.end-c.start)/Math.max(.1,c.speed);
+  if(files.length){const n0=S.clips.length;await addFiles(files,{quiet:true});const added=S.clips.slice(n0);
+    added.forEach(x=>{if(x.kind==='video')x.vol=0});
+    if(how==='photos'){const mv=['Zoom in','Pan right','Zoom out','Pan left'];added.forEach((x,i)=>{x.motion=mv[i%4];x.tr='Fade'});S.fade=.6}
+    if(added[0]){S.sel=added[0];S.selText=null}
+    if(how!=='video')fitPhotos(L);S.t=0;renderAll();
+    const T=total();toast(how==='video'?(L>T+.5?`🎵 Music added. The video is ${fmt(T)} long, so the music stops there.`:'🎵 Music added under your video'):`🎵 Music added. Your video is now ${fmt(T)} long.`);play();return}
+  const photos=S.clips.filter(x=>x.kind!=='video'),fixed=S.clips.filter(x=>x.kind==='video').reduce((t,x)=>t+clen(x),0),T=total(),each=(L-fixed)/Math.max(1,photos.length);
   if(photos.length&&Math.abs(L-T)>.5&&each>=.5){renderAll();
-    if(await choose('Match the photos to the music?',`The music is ${fmt(L)} long and your video ${fmt(T)}. Each photo can show for ${each.toFixed(1)} seconds so they end together.`,[[`Yes, ${each.toFixed(1)} s per photo`,true],['No, leave it',false]])){photos.forEach(x=>{x.end=x.start+each});S.t=0}}
-  renderAll();toast('🎵 Background music from '+a.name.replace(/^Sound of /,'')+(keep?'':' (video hidden)'));play()}
+    if(await choose('Match the photos to the music?',`The music is ${fmt(L)} long and your video ${fmt(T)}. Each photo can show for ${each.toFixed(1)} seconds so they end together.`,[[`Yes, ${each.toFixed(1)} s per photo`,true],['No, leave it',false]])){photos.forEach(x=>{x.dur=Math.max(x.dur||0,each+1);x.end=x.start+each});S.t=0}}
+  renderAll();toast(S.clips.length?'🎵 Background music added':'🎵 Music only. Tap Save video to keep it with moving bars, or Get MP3 for just the sound.');play()}
 /* how long a song track plays, from where it starts in the song */
 const songLen=a=>Math.max(0,((a.to||a.el.duration||a.dur||0)-(a.off||0))/trRate(a));
 const longestSong=()=>S.audios.filter(a=>a.kind==='music').sort((p,q)=>songLen(q)-songLen(p))[0];
@@ -488,7 +506,7 @@ function drawFX(c,local){const fx=c.fx;if(!fx||fx==='None')return;cx.save();
   if(fx==='Glow'){cx.globalCompositeOperation='screen';cx.globalAlpha=.35;cx.filter='blur(12px)';cx.drawImage(cv,0,0)}
   cx.restore()}
 function draw(){cx.fillStyle=S.bg;cx.fillRect(0,0,W,H);
-  if(!S.clips.length){cx.fillStyle='#8b92a3';cx.font=`${W*.045}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(S.audios.length?'Music only. Tap play to listen.':'Tap + to add videos and photos',W/2,H/2);if(S.audios.length){const v=S.viz;S.viz=v==='None'?'Bars':v;drawViz();S.viz=v}return}
+  if(!S.clips.length){cx.fillStyle='#8b92a3';cx.font=`${W*.045}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';if(!S.exporting)cx.fillText(S.audios.length?'Music only. Tap play to listen.':'Tap + to add videos and photos',W/2,H/2);if(S.audios.length){const v=S.viz;S.viz=v==='None'?'Bars':v;drawViz();S.viz=v}return}
   const a=clipAt(S.t),c=a.c,tr=trState(a);applyKF(c,a.local);
   if(!(((c.bgr&&c.bgr!=='none')||c.outfit)&&c.kind!=='gen'&&drawCutClip(c,a,tr))){
   if(c.fit==='contain'&&S.bgMode==='blur')drawBlurBg(c);
@@ -560,7 +578,7 @@ function openFull(){if(!S.clips.length&&!S.audios.length)return;document.body.cl
 function closeFull(){if(!document.body.classList.contains('fullprev'))return;document.body.classList.remove('fullprev');pause();try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fullprev')){document.body.classList.remove('fullprev');pause()}});
 function tick(ts){if(!S.playing)return;const dt=Math.min(.1,(ts-lastTs)/1000);lastTs=ts;
-  if(!S.clips.length){S.t+=dt;if(S.t>=total()){S.t=total();draw();updTime();finish();return}syncAudios();draw();updTime();raf=requestAnimationFrame(tick);return}
+  if(!S.clips.length){S.t+=dt;if(S.t>=total()){S.t=total();draw();updTime();finish();return}syncAudios();draw();updTime();if(S.exporting)$('#ovBar').style.width=(S.t/total()*100)+'%';raf=requestAnimationFrame(tick);return}
   const c=cur.c,L=clen(c),el=c.el;
   if(c.kind==='video'){if(el.paused&&!el.seeking&&!el.ended)S.t+=dt;else if(!el.seeking)S.t=Math.max(S.t,cur.off+(el.currentTime-c.start)/c.speed);if(el.ended||el.currentTime>=c.end-.02)S.t=cur.off+L}
   else S.t+=dt;
@@ -890,7 +908,7 @@ $('#camOpts').onclick=e=>{const b=e.target.closest('[data-act]');if(!b||CAM.rec)
 /* Export runs: idle -> starting (overlay up, waiting for the screen lock) -> recording (S.exporting) -> done.
    expStarting blocks a second export meanwhile; Cancel in the starting step stops it before anything is recorded. */
 let expStarting=false;
-async function exportVideo(){if(S.exporting||expStarting)return;if(!S.clips.length){note('Add some clips first');return}
+async function exportVideo(){if(S.exporting||expStarting)return;if(!S.clips.length&&!S.audios.length){note('Add a video, photo or song first');return}
   if(!window.MediaRecorder||!cv.captureStream){note('Saving a video needs Chrome. Please open Chalchitra in Chrome.');return}
   pause();audioInit();await AC.resume();S.clips.forEach(c=>c.kind==='video'&&hook(c.el));S.audios.forEach(a=>hook(a.el));
   const ms=new MediaStream([...cv.captureStream(30).getVideoTracks(),...recDest.stream.getAudioTracks()]);
