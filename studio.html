@@ -584,7 +584,7 @@ function tick(ts){if(!S.playing)return;const dt=Math.min(.1,(ts-lastTs)/1000);la
   else S.t+=dt;
   if(S.t>=cur.off+L-.001){if(cur.i>=S.clips.length-1){S.t=total();draw();updTime();finish();return}startClipAt(cur.off+L+.001)}
   syncAudios();draw();updTime();if(S.exporting)$('#ovBar').style.width=(S.t/total()*100)+'%';raf=requestAnimationFrame(tick)}
-function syncAudios(){const T=total();for(const a of S.audios){const len=a.loop?Infinity:Math.max(0,(a.dur||1e9)-a.off);const inR=S.playing&&S.t>=a.at&&S.t<a.at+len&&S.t<T;
+function syncAudios(){const T=total();for(const a of S.audios){const len=a.loop?Infinity:Math.max(0,((a.to||a.dur||1e9)-a.off)/(trRate(a)||1));const inR=S.playing&&S.t>=a.at&&S.t<a.at+len&&S.t<T;
   if(inR){const g=hook(a.el);applyVoiceFx(a);let gv=a.vol*mixGain(a.kind);if(a.fadeIn&&S.t-a.at<2)gv*=(S.t-a.at)/2;if(a.fadeOut&&T-S.t<2)gv*=Math.max(0,(T-S.t)/2);
     if(a.duck&&a.kind==='music'&&S.audios.some(v=>v.kind==='voice'&&S.t>=v.at&&S.t<v.at+v.dur))gv*=.25;g.gain.value=gv;
     if(a.el.paused){let p=a.off+(S.t-a.at);const d=a.el.duration;if(a.loop&&isFinite(d)&&d>0)p%=d;try{a.el.currentTime=p}catch(e){}a.el.play().catch(()=>{})}}
@@ -1183,16 +1183,17 @@ function initLayers(){const L=$('#layers');
     const it=e.target.closest('.lit');if(S.playing)pause();
     if(!it){if(e.target.closest('[data-seek]')||e.target.closest('.lr')){const r=L.getBoundingClientRect(),x=e.clientX-r.left+L.scrollLeft;ldrag={seek:true};showFrame((x-LX)/(S.pps||40));updLph();L.setPointerCapture(e.pointerId)}return}
     const o=lobj(it.dataset.ty,it.dataset.id);if(!o)return;const h=e.target.closest('.h'),mode=h?(h.classList.contains('l')?'l':'r'):'m';
-    ldrag={o,ty:it.dataset.ty,mode,x0:e.clientX,moved:false,el:it,v:{...o}};L.setPointerCapture(e.pointerId);e.preventDefault()});
+    ldrag={o,ty:it.dataset.ty,mode,x0:e.clientX,moved:false,el:it,v:{...o},lk:o.lock?{pre:o.lock.pre||0,post:o.lock.post||0}:null};L.setPointerCapture(e.pointerId);e.preventDefault()});
   L.addEventListener('pointermove',e=>{if(!ldrag)return;const L2=$('#layers');if(ldrag.seek){const r=L2.getBoundingClientRect();showFrame((e.clientX-r.left+L2.scrollLeft-LX)/(S.pps||40));updLph();return}
     const d=(e.clientX-ldrag.x0)/(S.pps||40),{o,ty,mode,v}=ldrag;if(!ldrag.moved){if(Math.abs(e.clientX-ldrag.x0)<5)return;ldrag.moved=true;push()}
     if(ty==='text'){if(mode==='m'){const len=v.end-v.start,st=Math.max(0,v.start+d);o.start=st;o.end=st+len}else if(mode==='l'){o.start=clamp(v.start+d,0,v.end-.2);if(o.kind==='pip'&&o.mk==='video')o.off=Math.max(0,(v.off||0)+(o.start-v.start))}else o.end=Math.max(o.start+.2,v.end+d)}
+    else if(ty==='aud'&&o.lock){if(mode==='r')o.lock.post=ldrag.lk.post+d;else o.lock.pre=ldrag.lk.pre-d;lockTracks()}
     else if(ty==='aud'){const r=trRate(o),dur=o.el.duration||o.dur||1e9;if(mode==='m')o.at=Math.max(0,v.at+d);else if(mode==='l'){const dd=clamp(d,-Math.min(v.at,v.off/r),((v.to||dur)-v.off)/r-.2);o.at=v.at+dd;o.off=v.off+dd*r}else o.to=clamp((v.to||dur)+d*r,v.off+.2,dur)}
     else if(ty==='clip'){if(mode==='m')return;if(o.kind==='video'){if(mode==='l')o.start=clamp(v.start+d*o.speed,0,o.end-.1);else o.end=clamp(v.end+d*o.speed,o.start+.1,o.dur)}else if(mode==='r')o.end=clamp(v.end+d,.5,o.kind==='gen'?60:30)}
     renderLayers();if(!S.playing)showFrame(S.t);autosave()});
   const up=()=>{if(!ldrag)return;const g=ldrag;ldrag=null;if(g.seek){renderPanel();return}
     if(!g.moved){if(g.ty==='clip'){S.sel=g.o;S.selText=null;S.t=startOf(S.clips.indexOf(g.o))+.01}else if(g.ty==='text'){S.selText=g.o;S.t=g.o.start+.01;S.tab=g.o.kind==='pip'?'pip':S.tab==='keys'?'keys':'text'}else S.tab='audio'}
-    renderAll()};
+    renderAll();if(g.moved&&g.ty==='aud'&&g.o.lock){lockNote(g.o);refreshSinger(g.o).then(()=>renderAll())}};
   L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up)}
 
 /* ---------- photos sent from the photo editor ---------- */
@@ -1451,9 +1452,9 @@ async function voiceTrack(c){let v=S.audios.find(x=>x.myVoice&&x.g===c.id);if(v)
   v=await makeAudio(blob,'My voice','voice');if(!(v.el.duration>0)){v.el.remove();return null}
   Object.assign(v,{myVoice:true,g:c.id,at:startOf(S.clips.indexOf(c)),off:c.start,to:c.end,loop:false,fadeIn:false,fadeOut:false,duck:false,vol:c.vol,fx:c.vfx||'None',keep:true,lock:{cs:c.start,off:c.start}});v.el.loop=false;c.vol=0;S.audios.push(v);return v}
 /* take the singer out of the song once and keep the result as a file: the "music only" track then plays like any song.
-   Only the part under your video is made (silent before it), so it is quick */
+   Only the part that plays is made (silent before it), so it is quick */
 async function bakeQuick(a){const blob=await DB.get('files',a.orig);if(!blob)return false;let buf;try{buf=await new OfflineAudioContext(2,1,44100).decodeAudioData(await blob.arrayBuffer())}catch(e){return false}
-  const sr=buf.sampleRate,c=voiceClip(),need=c?clen(c):buf.duration,from=Math.max(0,(a.off||0)-6),to=Math.min(buf.duration,(a.off||0)+need+8),n=Math.max(1,Math.ceil(to*sr));
+  const sr=buf.sampleRate,from=Math.max(0,(a.off||0)-6),to=Math.min(buf.duration,(a.to||buf.duration)+8),n=Math.max(1,Math.ceil(to*sr));
   const ctx=new OfflineAudioContext(2,n,sr),src=ctx.createBufferSource();src.buffer=buf;buildChain(ctx,src,ctx.destination,'inst','None');src.start(from,from);
   const out=await ctx.startRendering(),fid=newFid();await DB.put('files',fid,toWav(out));a.bake={fid,from,to};return true}
 /* the singer in the song: 'quick' (made once, above), 'ai' (AI vocal remover) or 'keep' (the original song) */
@@ -1461,7 +1462,7 @@ async function songSinger(a,m){if(!a)return;
   if(m==='ai'){if(a.fid!==a.orig&&!a.aiPart)await swapTrackFile(a,a.orig);a.qPart=false;await setAiPart(a,'inst');a.part='full';return}
   if(a.aiPart)await setAiPart(a,null);
   if(m==='keep'){if(a.fid!==a.orig)await swapTrackFile(a,a.orig);a.part='full';a.qPart=false;return}
-  const ok=a.bake&&(a.off||0)>=a.bake.from&&(a.off||0)+(voiceClip()?clen(voiceClip()):0)<=a.bake.to;
+  const ok=a.bake&&(a.off||0)>=a.bake.from&&(a.to||a.dur||0)<=a.bake.to;
   if(!ok){showOv('Taking the singer out…','Making a music-only copy of the song. This stays on your phone.');if(!await bakeQuick(a)){hideOv();a.part='inst';a.qPart=true;return}hideOv()}
   await swapTrackFile(a,a.bake.fid);a.fid=a.bake.fid;a.part='full';a.qPart=true}
 const singerMode=a=>a.aiPart==='inst'?'ai':a.qPart?'quick':'keep';
@@ -1663,7 +1664,19 @@ function renderEmpty(){const e=!S.clips.length&&!S.audios.length;document.body.c
 $('#empty').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;const k=b.dataset.e;if(k==='add'||k==='join')fileIn.click();else if(k==='cam')openCam('solo');else if(k==='karaoke')openCam('karaoke');else if(k==='slide')A.slide();else if(k==='music')audIn.click();else if(k==='collage')colIn.click()};
 function updUndo(){$('#undoB').disabled=!hist.length;$('#redoB').disabled=!fut.length}
 /* tracks made for one clip (tuned voice, karaoke song, duet partner) follow it when it is moved or trimmed */
-function lockTracks(){for(const a of S.audios){if(!a.lock)continue;const i=S.clips.findIndex(c=>c.id===a.g);if(i<0)continue;const c=S.clips[i],d=c.start-a.lock.cs;a.at=startOf(i);a.off=Math.max(0,a.lock.off+d);a.to=Math.max(a.off+.1,a.lock.off+(c.end-a.lock.cs))}}
+/* a track tied to a video (the song lined up with your singing, "My voice"…) follows its clip and stays in time with it.
+   lock.pre: seconds it starts before the clip (drag it left, even to 0:00); lock.post: seconds it goes on after the clip */
+function lockTracks(){const T=total();for(const a of S.audios){if(!a.lock)continue;const i=S.clips.findIndex(c=>c.id===a.g);if(i<0)continue;
+  const c=S.clips[i],r=trRate(a)||1,at0=startOf(i),L=clen(c),base=Math.max(0,a.lock.off+(c.start-a.lock.cs)),end0=a.lock.off+(c.end-a.lock.cs),dur=a.dur||a.el.duration||1e9;
+  const pre=clamp(a.lock.pre||0,-(L-.2),Math.min(at0,base/r));a.lock.pre=pre;a.at=at0-pre;a.off=Math.max(0,base-pre*r);
+  const post=clamp(a.lock.post||0,-(L-.2)+Math.max(0,-pre),Math.max(0,Math.min((dur-end0)/r,T-at0-L)));a.lock.post=post;a.to=Math.max(a.off+.1,Math.min(dur,end0+post*r))}}
+/* the same, from the "Starts at", "Track from" and "Track to" sliders */
+function lockFrom(a,k){const i=S.clips.findIndex(c=>c.id===a.g);if(i<0)return;const c=S.clips[i],r=trRate(a)||1,at0=startOf(i),base=Math.max(0,a.lock.off+(c.start-a.lock.cs));
+  if(k==='at')a.lock.pre=at0-a.at;else if(k==='off')a.lock.pre=(base-a.off)/r;else if(k==='to')a.lock.post=(a.to-(a.lock.off+(c.end-a.lock.cs)))/r;lockTracks()}
+/* after a tied song changes its part: make its "singer taken out" copy cover the new part too */
+async function refreshSinger(a){if(!a||!a.song)return;if(a.aiPart)await setAiPart(a,a.aiPart);else if(a.qPart)await songSinger(a,'quick')}
+function lockNote(a){const nm=a.song?'The song':'“'+a.name+'”';
+  toast(a.off<.05&&a.at>.05?`🎵 ${nm} now starts at ${fmt(a.at)}. That is the very start of it, and it stays in time with your video.`:`🎵 ${nm} now starts at ${fmt(a.at)} and stays in time with your video.`)}
 function renderAll(){lockTracks();renderEmpty();renderTL();renderPanel();updUndo();if(!S.playing)showFrame(S.t);else updTime();autosave()}
 /* ---------- actions ---------- */
 function addText(txt){push();const t={id:uid++,text:txt||'Your text',font:txt?'Sans':'Bold',color:'#ffffff',bg:false,bgc:'#000000',stroke:false,strokeC:'#000000',d3:false,d3c:'#7a1f1f',glow:false,size:txt?170:80,anim:txt?'Pop':'Fade',out:txt?'Pop':'Fade',x:.5,y:txt?.4:.5,start:S.t,end:S.t+3};S.texts.push(t);S.selText=t;S.tab='text'}
@@ -1804,6 +1817,7 @@ panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.datase
   o[k]=el.type==='checkbox'?el.checked:(el.type==='range'?+el.value:el.value);
   if(on==='clip'&&o.kind==='video'){if(k==='start'&&o.start>o.end-.1){o.start=Math.max(0,o.end-.1);el.value=o.start}if(k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}}
   if(on==='text'&&k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}
+  if(on.startsWith('au')&&o.lock&&(k==='at'||k==='off'||k==='to')){lockFrom(o,k);clearTimeout(o._rb);o._rb=setTimeout(()=>refreshSinger(o).then(()=>renderAll()),900)}
   if(on.startsWith('au')){if(k==='loop')o.el.loop=o.loop;if(k==='vol'&&o.el._g)o.el._g.gain.value=o.vol*mixGain(o.kind)}
   if(on==='clip'&&k==='vol'&&o.el._g)o.el._g.gain.value=o.vol*mixGain('orig');
   if(on==='text'&&o.kind==='pip'&&k==='chroma'&&o.chroma){o.chromaC=keyColour(o);const ci=panel.querySelector('[data-k=chromaC]');if(ci)ci.value=o.chromaC}
