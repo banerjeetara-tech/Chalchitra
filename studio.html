@@ -1834,6 +1834,7 @@ panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.datase
   if(on==='clip'&&o.kind==='video'){if(k==='start'&&o.start>o.end-.1){o.start=Math.max(0,o.end-.1);el.value=o.start}if(k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}}
   if(on==='text'&&k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}
   if(on.startsWith('au')&&o.lock&&o.song&&(k==='at'||k==='off'||k==='to')){delete o.lock;freedNote()}
+  if(on.startsWith('au')&&!o.lock){const D=o.dur||o.el.duration||0;if(k==='off'&&o.to&&o.to<o.off+.5)o.to=D||null;if(k==='to'&&o.to<(o.off||0)+.5){o.to=(o.off||0)+.5;el.value=o.to}}
   else if(on.startsWith('au')&&o.lock&&(k==='at'||k==='off'||k==='to'))lockFrom(o,k);
   if(on.startsWith('au')&&o.song&&(k==='at'||k==='off'||k==='to')){clearTimeout(lockRb);const id=o.id;lockRb=setTimeout(()=>refreshSinger(S.audios.find(x=>x.id===id)).then(()=>renderAll()),900)}
   if(on.startsWith('au')){if(k==='loop')o.el.loop=o.loop;if(k==='vol'&&o.el._g)o.el._g.gain.value=o.vol*mixGain(o.kind)}
