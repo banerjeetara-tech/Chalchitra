@@ -313,7 +313,7 @@ async function newProject(){pause();S.clips=[];S.texts=[];S.audios.forEach(a=>a.
 
 /* ---------- undo ---------- */
 const hist=[],fut=[];let lastMark=0;
-function snap(){return{clips:S.clips.map(c=>({...c})),texts:S.texts.map(t=>({...t})),audios:S.audios.map(a=>({...a})),ratio:S.ratio,bg:S.bg,bgMode:S.bgMode,fade:S.fade}}
+function snap(){return{clips:S.clips.map(c=>({...c})),texts:S.texts.map(t=>({...t})),audios:S.audios.map(a=>({...a,...(a.lock?{lock:{...a.lock}}:{})})),ratio:S.ratio,bg:S.bg,bgMode:S.bgMode,fade:S.fade}}
 function push(){hist.push(snap());if(hist.length>50)hist.shift();fut.length=0;lastMark=Date.now()}
 function mark(){if(Date.now()-lastMark>700)push();lastMark=Date.now()}
 function undo(){const h=hist.pop();if(!h)return;fut.push(snap());restoreSnap(h)}
@@ -751,7 +751,7 @@ async function syncSong(a,quiet){const c=voiceClip();if(!c){note('Add your video
     /* fine step: every 20 ms around the best place */
     const h2=.02,t0=Math.max(0,best.o*H-.3),Vf=await chromaSeq(v.x,v.sr,h2),seg=await chromaSeq(m.x.subarray(Math.floor(t0*m.sr),Math.min(m.x.length,Math.ceil((t0+.6+v.x.length/v.sr+.2)*m.sr))),m.sr,h2),
       O2=Math.max(1,seg.F-Vf.F+1),sc2=await tuneScores(Vf,seg,best.d,0,Math.min(O2,31));let bo=0;for(let o=1;o<sc2.length;o++)if(sc2[o]>sc2[bo])bo=o;const off=Math.max(0,t0+bo*h2);bar(1);
-    push();const i=S.clips.indexOf(c);Object.assign(a,{at:startOf(i),off,to:Math.min(m.x.length/m.sr,off+clen(c)),loop:false,g:c.id,lock:{cs:c.start,off}});a.el.loop=false;
+    push();const i=S.clips.indexOf(c);Object.assign(a,{at:startOf(i),off,to:Math.min(m.x.length/m.sr,off+clen(c)),loop:false,g:c.id,lock:{cs:c.start,off,pre:a.lock&&a.lock.pre||0,post:a.lock&&a.lock.post||0}});a.el.loop=false;
     const sure=z>4;if(sure&&best.d&&!a.semiSet)a.semi=best.d;
     a.syncInfo={z,d:best.d};if(quiet){hideOv();return{z,d:best.d}}
     note(sure?'Song lined up with your video 🔗':'Lined up as well as possible',`The song now starts at ${fmt(off)} of the song, under clip ${i+1}.`+(sure&&best.d?` You sing ${Math.abs(best.d)} ${Math.abs(best.d)===1?'step':'steps'} ${best.d>0?'higher':'lower'} than the song, so the music was moved to your key.`:'')+(sure?'':' The match was not certain: play it, and use “Music sooner” or “Music later” if it sounds off.'));S.t=a.at;renderAll()}
@@ -1183,7 +1183,7 @@ function initLayers(){const L=$('#layers');
     const it=e.target.closest('.lit');if(S.playing)pause();
     if(!it){if(e.target.closest('[data-seek]')||e.target.closest('.lr')){const r=L.getBoundingClientRect(),x=e.clientX-r.left+L.scrollLeft;ldrag={seek:true};showFrame((x-LX)/(S.pps||40));updLph();L.setPointerCapture(e.pointerId)}return}
     const o=lobj(it.dataset.ty,it.dataset.id);if(!o)return;const h=e.target.closest('.h'),mode=h?(h.classList.contains('l')?'l':'r'):'m';
-    ldrag={o,ty:it.dataset.ty,mode,x0:e.clientX,moved:false,el:it,v:{...o},lk:o.lock?{pre:o.lock.pre||0,post:o.lock.post||0}:null};L.setPointerCapture(e.pointerId);e.preventDefault()});
+    ldrag={o,ty:it.dataset.ty,mode,x0:e.clientX,moved:false,el:it,v:{...o},lk:o.lock?lockNow(o):null};L.setPointerCapture(e.pointerId);e.preventDefault()});
   L.addEventListener('pointermove',e=>{if(!ldrag)return;const L2=$('#layers');if(ldrag.seek){const r=L2.getBoundingClientRect();showFrame((e.clientX-r.left+L2.scrollLeft-LX)/(S.pps||40));updLph();return}
     const d=(e.clientX-ldrag.x0)/(S.pps||40),{o,ty,mode,v}=ldrag;if(!ldrag.moved){if(Math.abs(e.clientX-ldrag.x0)<5)return;ldrag.moved=true;push()}
     if(ty==='text'){if(mode==='m'){const len=v.end-v.start,st=Math.max(0,v.start+d);o.start=st;o.end=st+len}else if(mode==='l'){o.start=clamp(v.start+d,0,v.end-.2);if(o.kind==='pip'&&o.mk==='video')o.off=Math.max(0,(v.off||0)+(o.start-v.start))}else o.end=Math.max(o.start+.2,v.end+d)}
@@ -1666,15 +1666,21 @@ function updUndo(){$('#undoB').disabled=!hist.length;$('#redoB').disabled=!fut.l
 /* tracks made for one clip (tuned voice, karaoke song, duet partner) follow it when it is moved or trimmed */
 /* a track tied to a video (the song lined up with your singing, "My voice"…) follows its clip and stays in time with it.
    lock.pre: seconds it starts before the clip (drag it left, even to 0:00); lock.post: seconds it goes on after the clip */
+let lockRb=0;
 function lockTracks(){const T=total();for(const a of S.audios){if(!a.lock)continue;const i=S.clips.findIndex(c=>c.id===a.g);if(i<0)continue;
   const c=S.clips[i],r=trRate(a)||1,at0=startOf(i),L=clen(c),base=Math.max(0,a.lock.off+(c.start-a.lock.cs)),end0=a.lock.off+(c.end-a.lock.cs),dur=a.dur||a.el.duration||1e9;
-  const pre=clamp(a.lock.pre||0,-(L-.2),Math.min(at0,base/r));a.lock.pre=pre;a.at=at0-pre;a.off=Math.max(0,base-pre*r);
-  const post=clamp(a.lock.post||0,-(L-.2)+Math.max(0,-pre),Math.max(0,Math.min((dur-end0)/r,T-at0-L)));a.lock.post=post;a.to=Math.max(a.off+.1,Math.min(dur,end0+post*r))}}
+  const pre=clamp(a.lock.pre||0,-(L-.2),Math.min(at0,base/r));a.at=at0-pre;a.off=Math.max(0,base-pre*r);
+  const post=clamp(a.lock.post||0,-(L-.2)+Math.max(0,-pre),Math.max(0,Math.min((dur-end0)/r,T-at0-L)));a.to=Math.max(a.off+.1,Math.min(dur,end0+post*r))}}
+/* where a tied track really starts and ends now, as pre/post */
+function lockNow(a){const i=S.clips.findIndex(c=>c.id===a.g);if(i<0)return{pre:a.lock.pre||0,post:a.lock.post||0};const c=S.clips[i],r=trRate(a)||1;return{pre:startOf(i)-a.at,post:((a.to||0)-(a.lock.off+(c.end-a.lock.cs)))/r}}
 /* the same, from the "Starts at", "Track from" and "Track to" sliders */
 function lockFrom(a,k){const i=S.clips.findIndex(c=>c.id===a.g);if(i<0)return;const c=S.clips[i],r=trRate(a)||1,at0=startOf(i),base=Math.max(0,a.lock.off+(c.start-a.lock.cs));
   if(k==='at')a.lock.pre=at0-a.at;else if(k==='off')a.lock.pre=(base-a.off)/r;else if(k==='to')a.lock.post=(a.to-(a.lock.off+(c.end-a.lock.cs)))/r;lockTracks()}
 /* after a tied song changes its part: make its "singer taken out" copy cover the new part too */
-async function refreshSinger(a){if(!a||!a.song)return;if(a.aiPart)await setAiPart(a,a.aiPart);else if(a.qPart)await songSinger(a,'quick')}
+const lockBusy=new Set();
+async function refreshSinger(a){if(!a||!a.song||lockBusy.has(a.id))return;const from=a.off||0,to=a.to||a.dur||0;
+  if(a.aiPart){if(a.ai&&a.ai.from<=from+.05&&a.ai.to>=to-.05)return}else if(a.qPart){if(a.bake&&a.bake.from<=from&&a.bake.to>=to)return}else return;
+  lockBusy.add(a.id);try{if(a.aiPart)await setAiPart(a,a.aiPart);else await songSinger(a,'quick')}finally{lockBusy.delete(a.id)}}
 function lockNote(a){const nm=a.song?'The song':'“'+a.name+'”';
   toast(a.off<.05&&a.at>.05?`🎵 ${nm} now starts at ${fmt(a.at)}. That is the very start of it, and it stays in time with your video.`:`🎵 ${nm} now starts at ${fmt(a.at)} and stays in time with your video.`)}
 function renderAll(){lockTracks();renderEmpty();renderTL();renderPanel();updUndo();if(!S.playing)showFrame(S.t);else updTime();autosave()}
@@ -1820,7 +1826,7 @@ panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.datase
   o[k]=el.type==='checkbox'?el.checked:(el.type==='range'?+el.value:el.value);
   if(on==='clip'&&o.kind==='video'){if(k==='start'&&o.start>o.end-.1){o.start=Math.max(0,o.end-.1);el.value=o.start}if(k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}}
   if(on==='text'&&k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}
-  if(on.startsWith('au')&&o.lock&&(k==='at'||k==='off'||k==='to')){lockFrom(o,k);clearTimeout(o._rb);o._rb=setTimeout(()=>refreshSinger(o).then(()=>renderAll()),900)}
+  if(on.startsWith('au')&&o.lock&&(k==='at'||k==='off'||k==='to')){lockFrom(o,k);clearTimeout(lockRb);const id=o.id;lockRb=setTimeout(()=>refreshSinger(S.audios.find(x=>x.id===id)).then(()=>renderAll()),900)}
   if(on.startsWith('au')){if(k==='loop')o.el.loop=o.loop;if(k==='vol'&&o.el._g)o.el._g.gain.value=o.vol*mixGain(o.kind)}
   if(on==='clip'&&k==='vol'&&o.el._g)o.el._g.gain.value=o.vol*mixGain('orig');
   if(on==='text'&&o.kind==='pip'&&k==='chroma'&&o.chroma){o.chromaC=keyColour(o);const ci=panel.querySelector('[data-k=chromaC]');if(ci)ci.value=o.chromaC}
