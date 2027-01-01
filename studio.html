@@ -574,8 +574,10 @@ function play(){if(!S.clips.length&&!S.audios.length)return;audioInit();AC.resum
 function pause(){S.playing=false;cancelAnimationFrame(raf);S.clips.forEach(c=>c.kind==='video'&&!c.el.paused&&c.el.pause());S.texts.forEach(t=>t.kind==='pip'&&t.el&&t.mk==='video'&&!t.el.paused&&t.el.pause());S.audios.forEach(a=>a.el.pause());setPlayIcon(false);markCur(-1)}
 function setPlayIcon(on){playb.innerHTML=ic(on?'pause':'play','f');playb.setAttribute('aria-label',on?'Pause':'Play');$('#fpPlay').innerHTML=ic(on?'pause':'play','f');$('#fpPlay').setAttribute('aria-label',on?'Pause':'Play')}
 /* big preview: the video fills the whole screen, with play and close underneath */
-function openFull(){if(!S.clips.length&&!S.audios.length)return;document.body.classList.add('fullprev');try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{})}catch(e){}if(S.t>=total()-.05)S.t=0;play()}
-function closeFull(){if(!document.body.classList.contains('fullprev'))return;document.body.classList.remove('fullprev');pause();try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}
+function openFull(){if(!S.clips.length&&!S.audios.length)return;document.body.classList.add('fullprev');fullMsg(true);try{history.pushState({fullprev:1},'')}catch(e){}if(S.t>=total()-.05)S.t=0;play()}
+function fullMsg(on){if(parent!==window)try{parent.postMessage({type:'chal-fullprev',on},'*')}catch(e){}}
+addEventListener('popstate',()=>{if(document.body.classList.contains('fullprev'))closeFull(true)});
+function closeFull(fromBack){if(!document.body.classList.contains('fullprev'))return;document.body.classList.remove('fullprev');fullMsg(false);pause();if(!fromBack&&history.state&&history.state.fullprev)try{history.back()}catch(e){}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('fullprev')){document.body.classList.remove('fullprev');pause()}});
 function tick(ts){if(!S.playing)return;const dt=Math.min(.1,(ts-lastTs)/1000);lastTs=ts;
   if(!S.clips.length){S.t+=dt;if(S.t>=total()){S.t=total();draw();updTime();finish();return}syncAudios();draw();updTime();if(S.exporting)$('#ovBar').style.width=(S.t/total()*100)+'%';raf=requestAnimationFrame(tick);return}
@@ -803,23 +805,28 @@ function sepWorker(){if(!sepW)sepW=new Worker(URL.createObjectURL(new Blob([SEP_
 /* separate the singer from the part [from, to] (seconds) of a song file; returns WAV blobs as long as the song up to `to`
    (silent before `from`), so the track's own timing stays the same */
 function aiSeparate(blob,from,to){return new Promise(async(res,rej)=>{let b;try{b=await new OfflineAudioContext(2,1,44100).decodeAudioData(await blob.arrayBuffer())}catch(e){return rej(new Error('This song could not be opened on this phone.'))}
-  const sr=b.sampleRate,a=Math.floor(from*sr),e=Math.min(b.length,Math.ceil((to||b.duration)*sr)),L=b.getChannelData(0).slice(a,e),R=(b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)).slice(a,e);
-  const ML=L.slice(),MR=R.slice(),w=sepWorker();
+  const sr=b.sampleRate,a=Math.floor(from*sr),e=Math.min(b.length,Math.ceil((to||b.duration)*sr)),L=b.getChannelData(0).slice(a,e),R=(b.numberOfChannels>1?b.getChannelData(1):b.getChannelData(0)).slice(a,e);b=null;
+  const w=sepWorker();
   w.onmessage=ev=>{const d=ev.data;
     if(d.type==='load'){$('#ovT').textContent='Downloading the AI vocal remover…';$('#ovP').textContent=`One time only: about ${SEP_MB} MB, then it works offline. ${Math.round(d.p*100)}%`;$('#ovBar').style.width=(d.p*100)+'%'}
     else if(d.type==='start'){$('#ovT').textContent='Separating the singer and the music…';$('#ovP').textContent='Starting the AI. Keep this screen open.';$('#ovBar').style.width='0'}
     else if(d.type==='run'){$('#ovT').textContent='Separating the singer and the music…';$('#ovP').textContent=`About ${d.left<60?Math.max(1,Math.round(d.left))+' s':Math.round(d.left/60)+' min'} left. Keep this screen open. It runs on your phone${d.ep==='webgpu'?' (graphics chip)':''}.`;$('#ovBar').style.width=(d.p*100)+'%'}
     else if(d.type==='error'){w.terminate();sepW=null;rej(new Error(d.message))}
-    else if(d.type==='done'){const n=a+d.vL.length,mk=()=>[new Float32Array(n),new Float32Array(n)],[v0,v1]=mk(),[i0,i1]=mk();
-      for(let i=0;i<d.vL.length;i++){v0[a+i]=d.vL[i];v1[a+i]=d.vR[i];i0[a+i]=ML[i]-d.vL[i]*SEP_COMP;i1[a+i]=MR[i]-d.vR[i]*SEP_COMP}
-      const wav=(l,r)=>{const o=new OfflineAudioContext(2,Math.max(1,n),sr).createBuffer(2,Math.max(1,n),sr);o.getChannelData(0).set(l);o.getChannelData(1).set(r);return toWav(o)};
-      w.terminate();sepW=null;res({vocals:wav(v0,v1),inst:wav(i0,i1)})}};
-  w.postMessage({L,R},[L.buffer,R.buffer])})}
+    else if(d.type==='done'){w.terminate();sepW=null;const m=d.vL.length,I=x=>Math.max(-32768,Math.min(32767,Math.round(x*32767)));
+      const pcm=f=>{const o=new Int16Array(m*2);for(let i=0;i<m;i++){const[l,r]=f(i);o[2*i]=I(l);o[2*i+1]=I(r)}return o};
+      const vocals=pcmWav(a,pcm(i=>[d.vL[i],d.vR[i]]),sr),inst=pcmWav(a,pcm(i=>[L[i]-d.vL[i]*SEP_COMP,R[i]-d.vR[i]*SEP_COMP]),sr);res({vocals,inst})}};
+  w.postMessage({L,R})})}
+/* a 16-bit stereo WAV: `lead` silent samples, then the sound (so the track's timing stays the same) */
+function pcmWav(lead,pcm,sr){const n=lead+pcm.length/2,h=new DataView(new ArrayBuffer(44)),w=(o,t)=>[...t].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));
+  w(0,'RIFF');h.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,2,true);h.setUint32(24,sr,true);h.setUint32(28,sr*4,true);h.setUint16(32,4,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,n*4,true);
+  const parts=[h.buffer];let z=lead*4;while(z>0){const k=Math.min(z,1<<22);parts.push(new ArrayBuffer(k));z-=k}parts.push(pcm.buffer);return new Blob(parts,{type:'audio/wav'})}
 const AIP={inst:'🤖 AI: Music only (mute singer)',vocals:'🤖 AI: Singer only'};
 /* switch a song track to its AI music or singer part (made once per range, kept on the phone), or back to the original */
+function heardTo(a){const from=a.off||0,full=a.dur||a.el.duration||0;return Math.min(a.to||full||1e9,from+Math.max(1,total()-(a.at||0))*(trRate(a)||1)+1,full||1e9)}
 async function setAiPart(a,p){const src=a.ai?a.ai.src:a.fid;
   if(!p){if(a.ai){push();await swapTrackFile(a,a.ai.src);a.aiPart=null}return}
-  const from=a.off||0,to=a.to||a.el.duration||a.dur||0,ok=a.ai&&a.ai.v&&a.ai.from<=from+.05&&a.ai.to>=to-.05;
+  /* only the part that is heard in the video (a long song under a short video would take many minutes on a phone) */
+  const from=a.off||0,to=heardTo(a),ok=a.ai&&a.ai.v&&a.ai.from<=from+.05&&a.ai.to>=to-.05;
   if(!ok){const long=to-from>45,first=!(await sepCached());
     if(first||long){const go=await new Promise(r=>{showOv('Use the AI vocal remover?',(first?`It downloads once (about ${SEP_MB} MB, use Wi-Fi), then works offline on this phone. `:'')+`It takes a while: this part is ${fmt(to-from)} long, and the AI needs about 2 to 10 seconds for each second of song (faster on new phones). Keep the screen on.`+(long?' Tip: set “Track from” and “Track to”, or tap “Sync to my video”, so only the part you use is done.':''),false);$('#ovA').append(btn('Start',()=>r(true),'btn pri'),btn('Cancel',()=>{hideOv();r(false)}))});if(!go)return}
     showOv('Separating the singer and the music…','Getting the song ready.');
@@ -1187,13 +1194,14 @@ function initLayers(){const L=$('#layers');
   L.addEventListener('pointermove',e=>{if(!ldrag)return;const L2=$('#layers');if(ldrag.seek){const r=L2.getBoundingClientRect();showFrame((e.clientX-r.left+L2.scrollLeft-LX)/(S.pps||40));updLph();return}
     const d=(e.clientX-ldrag.x0)/(S.pps||40),{o,ty,mode,v}=ldrag;if(!ldrag.moved){if(Math.abs(e.clientX-ldrag.x0)<5)return;ldrag.moved=true;push()}
     if(ty==='text'){if(mode==='m'){const len=v.end-v.start,st=Math.max(0,v.start+d);o.start=st;o.end=st+len}else if(mode==='l'){o.start=clamp(v.start+d,0,v.end-.2);if(o.kind==='pip'&&o.mk==='video')o.off=Math.max(0,(v.off||0)+(o.start-v.start))}else o.end=Math.max(o.start+.2,v.end+d)}
+    else if(ty==='aud'&&o.lock&&o.song){delete o.lock;ldrag.freed=true;const r=trRate(o),dur=o.dur||o.el.duration||1e9;if(mode==='m')o.at=Math.max(0,v.at+d);else if(mode==='l'){const dd=clamp(d,-Math.min(v.at,v.off/r),((v.to||dur)-v.off)/r-.2);o.at=v.at+dd;o.off=v.off+dd*r}else o.to=clamp((v.to||dur)+d*r,v.off+.2,dur)}
     else if(ty==='aud'&&o.lock){if(mode==='r')o.lock.post=ldrag.lk.post+d;else o.lock.pre=ldrag.lk.pre-d;lockTracks()}
-    else if(ty==='aud'){const r=trRate(o),dur=o.el.duration||o.dur||1e9;if(mode==='m')o.at=Math.max(0,v.at+d);else if(mode==='l'){const dd=clamp(d,-Math.min(v.at,v.off/r),((v.to||dur)-v.off)/r-.2);o.at=v.at+dd;o.off=v.off+dd*r}else o.to=clamp((v.to||dur)+d*r,v.off+.2,dur)}
+    else if(ty==='aud'){const r=trRate(o),dur=o.dur||o.el.duration||1e9;if(mode==='m')o.at=Math.max(0,v.at+d);else if(mode==='l'){const dd=clamp(d,-Math.min(v.at,v.off/r),((v.to||dur)-v.off)/r-.2);o.at=v.at+dd;o.off=v.off+dd*r}else o.to=clamp((v.to||dur)+d*r,v.off+.2,dur)}
     else if(ty==='clip'){if(mode==='m')return;if(o.kind==='video'){if(mode==='l')o.start=clamp(v.start+d*o.speed,0,o.end-.1);else o.end=clamp(v.end+d*o.speed,o.start+.1,o.dur)}else if(mode==='r')o.end=clamp(v.end+d,.5,o.kind==='gen'?60:30)}
     renderLayers();if(!S.playing)showFrame(S.t);autosave()});
   const up=()=>{if(!ldrag)return;const g=ldrag;ldrag=null;if(g.seek){renderPanel();return}
     if(!g.moved){if(g.ty==='clip'){S.sel=g.o;S.selText=null;S.t=startOf(S.clips.indexOf(g.o))+.01}else if(g.ty==='text'){S.selText=g.o;S.t=g.o.start+.01;S.tab=g.o.kind==='pip'?'pip':S.tab==='keys'?'keys':'text'}else S.tab='audio'}
-    renderAll();if(g.moved&&g.ty==='aud'&&g.o.lock){lockNote(g.o);refreshSinger(g.o).then(()=>renderAll())}};
+    renderAll();if(g.moved&&g.ty==='aud'){if(g.freed)freedNote();else if(g.o.lock)lockNote(g.o);if(g.o.song)refreshSinger(g.o).then(()=>renderAll())}};
   L.addEventListener('pointerup',up);L.addEventListener('pointercancel',up)}
 
 /* ---------- photos sent from the photo editor ---------- */
@@ -1567,14 +1575,14 @@ function pChar(t){const T=Math.max(total(),t.end,1);return`<h3>Character</h3><di
   `<div class="row"><span>Colour</span><input type="color" data-o="text" data-k="color" value="${t.color}"><span style="width:auto">Mouth moves with sound</span><input type="checkbox" data-o="text" data-k="lip" ${t.lip?'checked':''}></div>`+rng('Size','text','size',30,260,1,t.size,'n')+
   `<h3>Speech bubble</h3><textarea data-o="text" data-k="say" rows="1" placeholder="What should it say?">${esc(t.say||'')}</textarea><h3>Timing</h3>`+rng('Appears','text','start',0,T.toFixed(2),.05,t.start,'s')+rng('Disappears','text','end',0,T.toFixed(2),.05,t.end,'s')+
   `<div class="chips">${B('+ Another character','charMenu')}${B('⧉ Copy','dupText')}${B('🗑 Delete','delText')}</div><p class="hint">Drag the character on the preview to move it. To make it talk, record your voice and tick “Mouth moves with sound”.</p>`}
-function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B('🎤 Sing with the original song','goTool','song','pri')}${B('🎵 Add a song or recording','addMusic')}${B(vrec?'⏹ Stop recording':'🎙 Record your voice','voice','',vrec?'rec':'')}${S.sel&&S.sel.kind==='video'?B('🎵 Use selected video as background music','soundAll')+B('🎚 Move clip sound to a track','extract'):''}${S.audios.length||S.clips.length?B('🎧 Get MP3','mp3'):''}${S.audios.some(a=>a.kind==='music')&&S.clips.some(x=>x.kind==='image')?B('📏 Make video as long as the song','fitSong'):''}</div>`+
+function pAudio(){const T=(total()||1).toFixed(2);let h=`<div class="chips">${B('🎵 Add a song or recording','addMusic','','pri')}${B('🎤 Sing with the original song (video of you singing)','goTool','song')}${B(vrec?'⏹ Stop recording':'🎙 Record your voice','voice','',vrec?'rec':'')}${S.sel&&S.sel.kind==='video'?B('🎵 Use selected video as background music','soundAll')+B('🎚 Move clip sound to a track','extract'):''}${S.audios.length||S.clips.length?B('🎧 Get MP3','mp3'):''}${S.audios.some(a=>a.kind==='music')&&S.clips.some(x=>x.kind==='image')?B('📏 Make video as long as the song','fitSong'):''}</div>`+
   `<details class="more"><summary>More: sound effects, made-up music, what plays</summary><h3>Sound effects (added at the playhead)</h3><div class="chips">${SFX.map(x=>B(x,'sfx',x)).join('')}</div>`+
   `<h3>Make original music</h3><div class="chips">${Object.keys(STY).map(x=>B('🎵 '+x,'genMusic',x)).join('')}</div>`+
   `<h3>What plays (and is saved)</h3><div class="chips">${Object.entries(MIX).map(([k,l])=>chip(l,'mix',k,S.mix===k)).join('')}</div>`+
   `<h3>Moving bars that follow the sound</h3><div class="chips">${VIZ.map(v=>chip(v,'viz',v,S.viz===v)).join('')}<input type="color" data-o="S" data-k="vizC" value="${S.vizC}" aria-label="Colour"></div></details>`;
   if(!S.audios.length)return h+`<p class="hint">Singing over a song? Add the song (an MP3, or a video of it). Under the song you can mute the singer or the music, move it to your key with “Match my voice”, and line it up with “Sync to my video”. Music works on its own too: add a song and tap play. Your voice is recorded from the playhead while the video plays.</p>`;
   return h+`<h3>Your sound tracks</h3><div class="list">`+S.audios.map((a,i)=>`<div class="item"><div class="top"><b>${ic(a.kind==='voice'?'mic':'music')}${esc(a.name)}</b>${a.kind==='voice'?B('✨ Auto-tune','tuneTrack',i):''}${B(a.kind==='voice'?'Mark as music':'Mark as voice','swapKind',i)}${B('🗑','delAudio',i)}</div>`+rng('Volume','au'+i,'vol',0,1.5,.05,a.vol,'p100')+rng('Starts at','au'+i,'at',0,T,.05,a.at,'s')+
-   rng('Track from','au'+i,'off',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.el.duration||a.dur||0).toFixed(1),.5,a.to||(a.el.duration||a.dur||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,a.song?(singerMode(a)==='quick'?k==='inst':singerMode(a)==='keep'&&(a.part||'full')===k):!a.aiPart&&(a.part||'full')===k)).join('')}${!a.tune&&a.kind==='music'?Object.entries(AIP).map(([k,l])=>chip(l,'aipart',i+':'+k,a.aiPart===k)).join(''):''}</div>${a.kind==='music'&&!a.tune?`<p class="hint">The plain buttons work on stereo songs. For a mono song, or when the plain ones leave the singer in, use the 🤖 AI buttons.${a.aiPart&&a.ai&&(a.off<a.ai.from-.05||(a.to||1e9)>a.ai.to+.05)?' <b>You changed the part of the song: tap the AI button again to redo it.</b>':''}</p>`:''}${a.kind==='music'&&!a.tune?`<div class="chips"><b style="font-size:13px">Key</b>${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}${B('🔗 Sync to my video','syncSong',i)}</div>`:''}`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
+   rng('Track from','au'+i,'off',0,(a.dur||a.el.duration||0).toFixed(1),.5,a.off,'s')+rng('Track to','au'+i,'to',0,(a.dur||a.el.duration||0).toFixed(1),.5,a.to||(a.dur||a.el.duration||0),'s')+`<div class="chips">${Object.entries(PARTS).map(([k,l])=>chip(l,'part',i+':'+k,a.song?(singerMode(a)==='quick'?k==='inst':singerMode(a)==='keep'&&(a.part||'full')===k):!a.aiPart&&(a.part||'full')===k)).join('')}${!a.tune&&a.kind==='music'?Object.entries(AIP).map(([k,l])=>chip(l,'aipart',i+':'+k,a.aiPart===k)).join(''):''}</div>${a.kind==='music'&&!a.tune?`<p class="hint">The plain buttons work on stereo songs. For a mono song, or when the plain ones leave the singer in, use the 🤖 AI buttons.${a.aiPart&&a.ai&&(a.off<a.ai.from-.05||heardTo(a)>a.ai.to+.05)?' <b>You changed the part of the song: tap the AI button again to redo it.</b>':''}</p>`:''}${a.kind==='music'&&!a.tune?`<div class="chips"><b style="font-size:13px">Key</b>${B('−','semi',i+':-1')}<b style="min-width:64px;text-align:center">${a.semi?(a.semi>0?'+':'')+a.semi+' steps':'Original'}</b>${B('+','semi',i+':1')}${B('🎯 Match my voice','matchKey',i)}${B('🔗 Sync to my video','syncSong',i)}</div>`:''}`+`<h3>Voice effect</h3><div class="chips">${VFX.map(f=>chip(VFXL[f]||f,'vfx',i+':'+f,(a.fx||'None')===f)).join('')}</div>`+
    `<div class="row" style="flex-wrap:wrap"><span style="width:auto">Repeat</span><input type="checkbox" data-o="au${i}" data-k="loop" ${a.loop?'checked':''}><span style="width:auto">Fade in</span><input type="checkbox" data-o="au${i}" data-k="fadeIn" ${a.fadeIn?'checked':''}><span style="width:auto">Fade out</span><input type="checkbox" data-o="au${i}" data-k="fadeOut" ${a.fadeOut?'checked':''}>${a.kind==='music'?`<span style="width:auto">Quieter under voice</span><input type="checkbox" data-o="au${i}" data-k="duck" ${a.duck?'checked':''}>`:''}</div></div>`).join('')+'</div>'}
 function pFormat(){return`<h3>Shape of the video</h3><div class="chips">${[['9:16','9:16 Reels, Shorts, Status'],['1:1','1:1 Square'],['4:5','4:5 Instagram post'],['3:4','3:4'],['16:9','16:9 YouTube'],['4:3','4:3']].map(([k,l])=>chip(l,'ratio',k,S.ratio===k)).join('')}</div>`+
   `<h3>Background behind “Show the whole picture” clips</h3><div class="chips">${chip('Blurred video','bgMode','blur',S.bgMode==='blur')}${chip('Solid colour','bgMode','color',S.bgMode==='color')}<input type="color" data-o="S" data-k="bg" value="${S.bg}" aria-label="Background colour"></div>`}
@@ -1679,8 +1687,9 @@ function lockFrom(a,k){const i=S.clips.findIndex(c=>c.id===a.g);if(i<0)return;co
 /* after a tied song changes its part: make its "singer taken out" copy cover the new part too */
 const lockBusy=new Set();
 async function refreshSinger(a){if(!a||!a.song||lockBusy.has(a.id))return;const from=a.off||0,to=a.to||a.dur||0;
-  if(a.aiPart){if(a.ai&&a.ai.from<=from+.05&&a.ai.to>=to-.05)return}else if(a.qPart){if(a.bake&&a.bake.from<=from&&a.bake.to>=to)return}else return;
+  if(a.aiPart){if(a.ai&&a.ai.from<=from+.05&&a.ai.to>=heardTo(a)-.05)return}else if(a.qPart){if(a.bake&&a.bake.from<=from&&a.bake.to>=to)return}else return;
   lockBusy.add(a.id);try{if(a.aiPart)await setAiPart(a,a.aiPart);else await songSinger(a,'quick')}finally{lockBusy.delete(a.id)}}
+function freedNote(){toast('🎵 The song now stays where you put it. To tie it to your singing again: Song, then “Line up again”.')}
 function lockNote(a){const nm=a.song?'The song':'“'+a.name+'”';
   toast(a.off<.05&&a.at>.05?`🎵 ${nm} now starts at ${fmt(a.at)}. That is the very start of it, and it stays in time with your video.`:`🎵 ${nm} now starts at ${fmt(a.at)} and stays in time with your video.`)}
 function renderAll(){lockTracks();renderEmpty();renderTL();renderPanel();updUndo();if(!S.playing)showFrame(S.t);else updTime();autosave()}
@@ -1826,7 +1835,10 @@ panel.addEventListener('input',e=>{const el=e.target,k=el.dataset.k,on=el.datase
   o[k]=el.type==='checkbox'?el.checked:(el.type==='range'?+el.value:el.value);
   if(on==='clip'&&o.kind==='video'){if(k==='start'&&o.start>o.end-.1){o.start=Math.max(0,o.end-.1);el.value=o.start}if(k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}}
   if(on==='text'&&k==='end'&&o.end<o.start+.1){o.end=o.start+.1;el.value=o.end}
-  if(on.startsWith('au')&&o.lock&&(k==='at'||k==='off'||k==='to')){lockFrom(o,k);clearTimeout(lockRb);const id=o.id;lockRb=setTimeout(()=>refreshSinger(S.audios.find(x=>x.id===id)).then(()=>renderAll()),900)}
+  if(on.startsWith('au')&&o.lock&&o.song&&(k==='at'||k==='off'||k==='to')){delete o.lock;freedNote()}
+  if(on.startsWith('au')&&!o.lock){const D=o.dur||o.el.duration||0;if(k==='off'&&o.to&&o.to<o.off+.5)o.to=D||null;if(k==='to'&&o.to<(o.off||0)+.5){o.to=(o.off||0)+.5;el.value=o.to}}
+  else if(on.startsWith('au')&&o.lock&&(k==='at'||k==='off'||k==='to'))lockFrom(o,k);
+  if(on.startsWith('au')&&o.song&&(k==='at'||k==='off'||k==='to')){clearTimeout(lockRb);const id=o.id;lockRb=setTimeout(()=>refreshSinger(S.audios.find(x=>x.id===id)).then(()=>renderAll()),900)}
   if(on.startsWith('au')){if(k==='loop')o.el.loop=o.loop;if(k==='vol'&&o.el._g)o.el._g.gain.value=o.vol*mixGain(o.kind)}
   if(on==='clip'&&k==='vol'&&o.el._g)o.el._g.gain.value=o.vol*mixGain('orig');
   if(on==='text'&&o.kind==='pip'&&k==='chroma'&&o.chroma){o.chromaC=keyColour(o);const ci=panel.querySelector('[data-k=chromaC]');if(ci)ci.value=o.chromaC}
