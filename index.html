@@ -1104,6 +1104,7 @@ kbd{font:500 10.5px var(--m);background:var(--bg3);border:1px solid var(--ln2);b
 .secv{position:absolute;left:0;right:0;top:44px;bottom:0;z-index:8;background:var(--bg0);display:none;flex-direction:column;min-height:0}
 #app[data-sec="video"] #vsec{display:flex}
 #app[data-sec="studio"] #studio{display:block}
+#app[data-fullprev="1"] #studio{position:fixed;inset:0;top:0;z-index:1000}
 
 #app:not([data-sec="photo"]) #b-claude,#app:not([data-sec="photo"]) #ask,#app:not([data-sec="photo"]) #invite,#app:not([data-sec="photo"]) #ghosttip{visibility:hidden}
 @media (max-width:820px), (pointer:coarse) and (max-height:500px){
@@ -9386,7 +9387,8 @@ addEventListener('message', e => {
     F.ready = true;
     try { win.postMessage({ type: 'chal-theme', theme: appEl.dataset.theme === 'dark' ? 'dark' : 'light' }, '*'); } catch (err) {}
     for (const m of F.q.splice(0)) { try { win.postMessage(m, '*'); } catch (err) { console.warn(err); } }
-  } else if (d.type === 'chal-home') setSec('home');
+  } else if (d.type === 'chal-fullprev' && from === 'studio') { if (d.on) appEl.dataset.fullprev = '1'; else delete appEl.dataset.fullprev; }
+  else if (d.type === 'chal-home') setSec('home');
   else if (d.type === 'chal-open' && d.app === 'photo') setSec('easy');
   else if (d.type === 'chal-to-video' && from === 'easy') {
     const fs = [...(d.files || [])].filter(Boolean); if (!fs.length) return;
