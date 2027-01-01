@@ -1696,7 +1696,7 @@ function renderAll(){lockTracks();renderEmpty();renderTL();renderPanel();updUndo
 /* ---------- actions ---------- */
 function addText(txt){push();const t={id:uid++,text:txt||'Your text',font:txt?'Sans':'Bold',color:'#ffffff',bg:false,bgc:'#000000',stroke:false,strokeC:'#000000',d3:false,d3c:'#7a1f1f',glow:false,size:txt?170:80,anim:txt?'Pop':'Fade',out:txt?'Pop':'Fade',x:.5,y:txt?.4:.5,start:S.t,end:S.t+3};S.texts.push(t);S.selText=t;S.tab='text'}
 /* freeze frame: the video stops dead on the frame at the playhead, holds, then plays on (no fade in between) */
-async function freeze(){const a=clipAt(S.t);if(!a||a.c.kind!=='video'){note('Put the playhead on a video','Freeze works on video clips. Move the playhead to the moment you want to stop, then tap Freeze here.');return}
+async function freeze(){if(S.playing)pause();const a=clipAt(S.t);if(!a||a.c.kind!=='video'){note(a&&a.c.frz?'The playhead is on a freeze already':'Put the playhead on a video','Drag the slider under the video to a moment in the video (not on a photo or a freeze), then tap Freeze.');return}
   const c=a.c,el=c.el,tg=c.start+a.local*c.speed;
   if(Math.abs(el.currentTime-tg)>.02)await new Promise(r=>{const to=setTimeout(r,2000);el.addEventListener('seeked',()=>{clearTimeout(to);r()},{once:true});el.currentTime=tg});
   const k=document.createElement('canvas');k.width=el.videoWidth;k.height=el.videoHeight;k.getContext('2d').drawImage(el,0,0);
@@ -1712,7 +1712,7 @@ async function freeze(){const a=clipAt(S.t);if(!a||a.c.kind!=='video'){note('Put
 const frzBefore=f=>{const i=S.clips.indexOf(f);return i>0?S.clips[i-1]:null};
 function pFreeze(){const c=S.sel,stys=[['plain','Still'],['flash','Flash'],['zoom','Push in']];
   if(c&&c.frz){const b=frzBefore(c),cur=c.motion==='Zoom in'?'zoom':b&&b.tr==='Flash'?'flash':'plain';
-    return`<h3>This freeze frame</h3>`+rng('Hold for','clip','end',.3,10,.1,c.end,'s')+`<h3>Style</h3><div class="chips">${stys.map(([k,l])=>chip(l,'frzEdit',k,cur===k)).join('')}</div><div class="chips">${B('▶ Watch it','frzWatch','','pri')}${B('🗑 Remove freeze','del')}</div><p class="hint">To freeze another moment, tap a video clip, move the playhead and tap Freeze here.</p>`}
+    return`<div class="chips">${B('❄️ Freeze here too','freeze','','pri')}</div><p class="hint">For another freeze: drag the slider under the video to the next moment, then tap “Freeze here too”.</p><h3>This freeze frame</h3>`+rng('Hold for','clip','end',.3,10,.1,c.end,'s')+`<h3>Style</h3><div class="chips">${stys.map(([k,l])=>chip(l,'frzEdit',k,cur===k)).join('')}</div><div class="chips">${B('▶ Watch it','frzWatch')}${B('🗑 Remove freeze','del')}</div>`}
   const h=S.frzHold||2,st=S.frzSty||'plain';
   return`<div class="chips">${B('❄️ Freeze here','freeze','','pri')}</div><h3>Stop for</h3><div class="chips">${[1,2,3,5].map(v=>chip(v+' s','frzHold',v,h==v)).join('')}</div><h3>Style</h3><div class="chips">${stys.map(([k,l])=>chip(l,'frzSty',k,st===k)).join('')}</div><p class="hint">The video plays, stops still on the picture at the playhead, then carries on. Drag the slider under the video to choose the moment. Still: a clean stop. Flash: a white flash as it stops. Push in: slowly zooms in while it is still.</p>`}
 const A={
